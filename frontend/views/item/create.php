@@ -1,112 +1,374 @@
+
 <?php
 
+use yii\bootstrap5\ActiveForm;
 use yii\helpers\Html;
-use yii\widgets\ActiveForm;
+use yii\helpers\Json;
+use yii\web\View;
 
-/** @var yii\web\View $this */
+/** @var View $this */
 /** @var common\models\ItemDespensa $model */
 /** @var array $categorias */
+/** @var common\models\ItemDespensa[] $itensExistentes */
+/** @var string $modoItem */
+/** @var int $itemSelecionadoId */
+/** @var common\models\ItemDespensa|null $duplicado */
 
 $this->title = 'Adicionar Item';
+
+$dadosItens = array_map(
+        static fn($item) => [
+                'id' => (int) $item->id,
+                'categoria_id' => (int) $item->categoria_id,
+                'nome' => $item->nome,
+                'unidade' => $item->unidade,
+                'validade' => $item->validade,
+        ],
+        $itensExistentes
+);
 ?>
 
-<div class="item-create container py-4">
+<div class="container py-4">
 
-    <h1><?= Html::encode($this->title) ?></h1>
-
-    <?php if (!empty($avisoDuplicado)): ?>
-        <div class="alert alert-warning mt-3">
-            <?= Html::encode($avisoDuplicado) ?>
-        </div>
-    <?php endif; ?>
-
-    <?php if (empty($categorias)): ?>
-
-        <div class="alert alert-info mt-3">
-            Ainda não existem categorias disponíveis.
-        </div>
-
-        <?= Html::a(
-            'Voltar à Despensa',
+    <?= Html::a(
+            '← Voltar para a despensa',
             ['/despensa/index'],
-            ['class' => 'btn btn-secondary']
-        ) ?>
+            ['class' => 'btn btn-outline-secondary mb-4']
+    ) ?>
 
-    <?php else: ?>
+    <div class="card border-0 shadow-sm rounded-4 mx-auto"
+         style="max-width: 800px;">
 
-        <?php $form = ActiveForm::begin(); ?>
+        <div class="card-body p-4 p-md-5">
 
-        <?= $form->field($model, 'nome')
-            ->textInput(['maxlength' => true]) ?>
+            <h1 class="h3 fw-bold mb-2">
+                <?= Html::encode($this->title) ?>
+            </h1>
 
+            <p class="text-muted mb-4">
+                Seleciona uma categoria e escolhe um item
+                existente ou cria um novo.
+            </p>
 
-        <?= $form->field($model, 'quantidade')
-                ->input('number', [
-                        'min' => 0,
-                        'step' => 1,
-                ]) ?>
+            <?php $form = ActiveForm::begin([
+                    'id' => 'item-create-form',
+            ]); ?>
 
-
-        <?= $form->field($model, 'unidade')->dropDownList([
-                'un' => 'Unidade (un)',
-                'kg' => 'Quilograma (kg)',
-                'g' => 'Grama (g)',
-                'L' => 'Litro (L)',
-                'ml' => 'Mililitro (ml)',
-                'pacote' => 'Pacote',
-                'lata' => 'Lata',
-        ], [
-                'prompt' => 'Seleciona uma unidade',
-        ]) ?>
-
-        <?= $form->field($model, 'categoria_id')
-            ->dropDownList($categorias, [
-                'prompt' => 'Seleciona uma categoria',
-            ]) ?>
-
-        <?= $form->field($model, 'validade')
-            ->input('date') ?>
-
-        <div class="form-group mt-3">
-
-            <?= Html::submitButton(
-                'Guardar Item',
-                ['class' => 'btn btn-primary']
+            <?= Html::hiddenInput(
+                    'modoItem',
+                    $modoItem,
+                    ['id' => 'modo-item']
             ) ?>
 
-            <?= Html::a(
-                'Cancelar',
-                ['/despensa/index'],
-                ['class' => 'btn btn-secondary ms-2']
+            <?= Html::hiddenInput(
+                    'decisaoDuplicado',
+                    '',
+                    ['id' => 'decisao-duplicado']
             ) ?>
+
+            <?= $form->field($model, 'categoria_id')
+                    ->dropDownList($categorias, [
+                            'prompt' => 'Seleciona uma categoria',
+                            'id' => 'item-categoria',
+                    ])
+                    ->label('Categoria') ?>
+
+            <div class="row g-2 align-items-end mb-3">
+
+                <div class="col-md-8">
+                    <?= Html::label(
+                            'Item existente',
+                            'item-existente-id',
+                            ['class' => 'form-label fw-semibold']
+                    ) ?>
+
+                    <?= Html::dropDownList(
+                            'itemExistenteId',
+                            $itemSelecionadoId,
+                            [],
+                            [
+                                    'id' => 'item-existente-id',
+                                    'class' => 'form-select',
+                            ]
+                    ) ?>
+                </div>
+
+                <div class="col-md-4">
+                    <?= Html::button(
+                            'Adicionar novo',
+                            [
+                                    'id' => 'alternar-modo',
+                                    'class' => 'btn btn-outline-warning w-100',
+                                    'type' => 'button',
+                            ]
+                    ) ?>
+                </div>
+            </div>
+
+            <?= $form->field($model, 'nome')
+                    ->textInput([
+                            'id' => 'item-nome',
+                            'maxlength' => true,
+                            'readonly' => true,
+                    ])
+                    ->label('Nome do Item') ?>
+
+            <?= $form->field($model, 'unidade')
+                    ->dropDownList([
+                            'un' => 'Unidades (un)',
+                            'kg' => 'Quilogramas (kg)',
+                            'g' => 'Gramas (g)',
+                            'L' => 'Litros (L)',
+                            'ml' => 'Mililitros (ml)',
+                    ], [
+                            'prompt' => 'Seleciona uma unidade',
+                            'id' => 'item-unidade',
+                    ])
+                    ->label('Unidade') ?>
+
+            <?= $form->field($model, 'quantidade')
+                    ->input('number', [
+                            'id' => 'item-quantidade',
+                            'min' => 0,
+                            'step' => '0.1',
+                    ]) ?>
+
+            <?= $form->field($model, 'validade')
+                    ->input('date', [
+                            'id' => 'item-validade',
+                    ])
+                    ->label('Data de Validade') ?>
+
+            <?php if ($duplicado !== null): ?>
+
+                <div class="alert alert-warning mt-4">
+
+                    <h2 class="h6 fw-bold">
+                        Já existe um item com este nome!
+                    </h2>
+
+                    <p>
+                        Encontrámos
+                        <strong><?= Html::encode($duplicado->nome) ?></strong>
+                        na categoria
+                        <strong><?= Html::encode(
+                                    $categorias[(int) $duplicado->categoria_id]
+                                    ?? 'Sem categoria'
+                            ) ?></strong>.
+                    </p>
+
+                    <p>
+                        Queres associar a quantidade ao item existente?
+                        Se associares, serão mantidas a categoria,
+                        a unidade e a validade desse item.
+                    </p>
+
+                    <div class="d-flex flex-wrap gap-2">
+
+                        <?= Html::submitButton(
+                                'Sim, associar',
+                                [
+                                        'id' => 'confirmar-associacao',
+                                        'class' => 'btn btn-warning',
+                                        'onclick' =>
+                                                "document.getElementById('decisao-duplicado').value='associar';",
+                                ]
+                        ) ?>
+
+                        <?= Html::submitButton(
+                                'Não, criar separado',
+                                [
+                                        'id' => 'criar-separado',
+                                        'class' => 'btn btn-outline-dark',
+                                        'onclick' =>
+                                                "document.getElementById('decisao-duplicado').value='separado';",
+                                ]
+                        ) ?>
+
+                    </div>
+                </div>
+
+            <?php else: ?>
+
+                <div class="d-flex flex-wrap gap-2 mt-4">
+
+                    <?= Html::a(
+                            'Cancelar',
+                            ['/despensa/index'],
+                            ['class' => 'btn btn-outline-secondary']
+                    ) ?>
+
+                    <?= Html::submitButton(
+                            'Guardar Item',
+                            [
+                                    'id' => 'guardar-item',
+                                    'class' => 'btn text-white',
+                                    'style' => 'background-color: #f87f02;',
+                            ]
+                    ) ?>
+
+                </div>
+
+            <?php endif; ?>
+
+            <?php ActiveForm::end(); ?>
 
         </div>
-
-        <?php ActiveForm::end(); ?>
-
-    <?php endif; ?>
-
+    </div>
 </div>
 
-
 <?php
-$this->registerJs(<<<'JS'
-    const unidade = document.getElementById('itemdespensa-unidade');
-    const quantidade = document.getElementById('itemdespensa-quantidade');
 
-    if (unidade && quantidade) {
+$js = <<<'JS'
+(function () {
+    const itens = __ITENS__;
+    const itemInicial = __ITEM_INICIAL__;
 
-        function atualizarIncremento() {
-            const unidadesDecimais = ['kg', 'g', 'L', 'ml'];
+    const $categoria = $('#item-categoria');
+    const $lista = $('#item-existente-id');
+    const $modo = $('#modo-item');
+    const $botao = $('#alternar-modo');
 
-            quantidade.step = unidadesDecimais.includes(unidade.value)
-                ? '0.01'
-                : '1';
+    const $nome = $('#item-nome');
+    const $quantidade = $('#item-quantidade');
+    const $unidade = $('#item-unidade');
+    const $validade = $('#item-validade');
+
+    const $guardar = $('#guardar-item');
+
+    function limparItem() {
+        $nome.val('');
+        $unidade.val('');
+        $validade.val('');
+    }
+
+    function carregarLista() {
+        const categoriaId = Number($categoria.val());
+
+        $lista.empty();
+        $lista.append(new Option('Seleciona um item', ''));
+
+        const disponiveis = itens.filter(
+            item => item.categoria_id === categoriaId
+        );
+
+        disponiveis.forEach(function (item) {
+            $lista.append(new Option(item.nome, item.id));
+        });
+
+        if (
+            disponiveis.some(item => item.id === itemInicial) &&
+            $modo.val() === 'existente'
+        ) {
+            $lista.val(String(itemInicial));
+        } else {
+            $lista.val('');
         }
 
-        unidade.addEventListener('change', atualizarIncremento);
-
-        atualizarIncremento();
+        if (disponiveis.length === 0 && categoriaId) {
+            $lista.append(new Option(
+                'Não existem itens nesta categoria',
+                ''
+            ));
+        }
     }
-JS);
+
+    function preencherItemExistente() {
+        const itemId = Number($lista.val());
+        const categoriaId = Number($categoria.val());
+
+        const item = itens.find(
+            x => x.id === itemId &&
+                 x.categoria_id === categoriaId
+        );
+
+        if (item) {
+            $nome.val(item.nome);
+            $unidade.val(item.unidade).trigger('change');
+            $validade.val(item.validade || '');
+        } else {
+            limparItem();
+        }
+    }
+
+    function atualizarCampos() {
+        const temCategoria = Boolean($categoria.val());
+        const novo = $modo.val() === 'novo';
+
+        $botao.prop('disabled', !temCategoria);
+
+        $botao.text(
+            novo ? 'Selecionar existente' : 'Adicionar novo'
+        );
+
+        $lista.prop('disabled', !temCategoria || novo);
+
+        $nome.prop('disabled', !temCategoria);
+        $nome.prop('readOnly', !novo);
+
+        $unidade.prop('disabled', !temCategoria || !novo);
+
+        $quantidade.prop('disabled', !temCategoria);
+
+        // A validade do item existente é mantida.
+        $validade.prop('disabled', !temCategoria || !novo);
+
+        $guardar.prop('disabled', !temCategoria);
+        
+        $quantidade.attr('step', $unidade.val() === 'un' ? '1' : '0.1');
+    }
+    
+    $unidade.on('change', atualizarCampos);
+
+    $categoria.on('change', function () {
+        $modo.val('existente');
+        $quantidade.val('');
+        limparItem();
+        carregarLista();
+        atualizarCampos();
+    });
+
+    $lista.on('change', function () {
+        preencherItemExistente();
+    });
+
+    $botao.on('click', function () {
+        if (!$categoria.val()) {
+            return;
+        }
+
+        const novo = $modo.val() !== 'novo';
+
+        $modo.val(novo ? 'novo' : 'existente');
+
+        $lista.val('');
+        limparItem();
+        atualizarCampos();
+
+        if (novo) {
+            $nome.trigger('focus');
+        }
+    });
+
+    carregarLista();
+
+    if ($modo.val() === 'existente') {
+        preencherItemExistente();
+    }
+
+    atualizarCampos();
+})();
+JS;
+
+$this->registerJs(
+        str_replace(
+                ['__ITENS__', '__ITEM_INICIAL__'],
+                [
+                        Json::htmlEncode($dadosItens),
+                        (string) (int) $itemSelecionadoId,
+                ],
+                $js
+        ),
+        View::POS_READY
+);
 ?>

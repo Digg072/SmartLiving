@@ -4,6 +4,7 @@ namespace common\models;
 
 use Yii;
 
+
 /**
  * This is the model class for table "itens_despensa".
  *
@@ -39,6 +40,7 @@ class ItemDespensa extends \yii\db\ActiveRecord
             [['quantidade'], 'required'],
             [['quantidade'], 'number', 'min' => 0],
             [['quantidade'], 'validarQuantidadeUnidade'],
+            ['quantidade', 'validarPassoQuantidade'],
             [['validade'], 'default', 'value' => null],
             [['validade'], 'date', 'format' => 'php:Y-m-d'],
             [['despensa_id', 'categoria_id'], 'integer'],
@@ -68,6 +70,36 @@ class ItemDespensa extends \yii\db\ActiveRecord
                 $this->addError(
                     $attribute,
                     'Esta unidade apenas permite quantidades inteiras.'
+                );
+            }
+        }
+    }
+
+    public function validarPassoQuantidade($attribute, $params)
+    {
+        if (
+            $this->hasErrors($attribute) ||
+            !is_numeric($this->$attribute)
+        ) {
+            return;
+        }
+
+        $quantidade = (float) $this->$attribute;
+
+        if ($this->unidade === 'un') {
+            // Unidades: apenas números inteiros.
+            if (abs($quantidade - round($quantidade)) > 0.000001) {
+                $this->addError(
+                    $attribute,
+                    'Para unidades, a quantidade deve ser um número inteiro.'
+                );
+            }
+        } else {
+            // Restantes unidades: no máximo uma casa decimal.
+            if (abs($quantidade * 10 - round($quantidade * 10)) > 0.000001) {
+                $this->addError(
+                    $attribute,
+                    'A quantidade só pode ter uma casa decimal.'
                 );
             }
         }
@@ -114,13 +146,15 @@ class ItemDespensa extends \yii\db\ActiveRecord
 
     public static function adicionarOuAcumular(
         self $novo,
-        int $utilizadorId
+        int $utilizadorId,
+        ?int $itemSelecionadoId = null,
+        ?string $decisaoDuplicado = null
     ): array {
         $db = static::getDb();
         $transacao = $db->beginTransaction();
 
         try {
-            // Bloquear a despensa durante a operação
+            // Manter o bloqueio para evitar alterações simultâneas.
             $despensaId = $db->createCommand(
                 'SELECT id FROM {{%despensas}}
              WHERE id = :id FOR UPDATE',
@@ -131,52 +165,95 @@ class ItemDespensa extends \yii\db\ActiveRecord
                 throw new \RuntimeException('Despensa não encontrada.');
             }
 
-            // Procurar produtos equivalentes apenas nesta despensa
             $existente = null;
 
-            $itens = self::find()
-                ->where(['despensa_id' => $novo->despensa_id])
-                ->all();
+            if ($itemSelecionadoId !== null) {
 
-            foreach ($itens as $item) {
+                // Modo: selecionar um item existente.
+                $existente = self::find()
+                    ->where([
+                        'id' => $itemSelecionadoId,
+                        'despensa_id' => $novo->despensa_id,
+                        'categoria_id' => $novo->categoria_id,
+                    ])
+                    ->one();
+
+                if ($existente === null) {
+                    throw new \RuntimeException(
+                        'O item selecionado não pertence à categoria e despensa indicadas.'
+                    );
+                }
+
+            } else {
+
+                // Modo: escrever um novo nome.
+                // A deteção mantém a normalização que já utilizávamos.
+                $itens = self::find()
+                    ->where(['despensa_id' => $novo->despensa_id])
+                    ->orderBy(['id' => SORT_ASC])
+                    ->all();
+
+                foreach ($itens as $item) {
+                    if (
+                        self::normalizarNome($item->nome) ===
+                        self::normalizarNome($novo->nome)
+                    ) {
+                        if ($existente === null) {
+                            $existente = $item;
+                        }
+
+                        // Preferir o item que corresponde à
+                        // categoria e unidade introduzidas.
+                        if (
+                            (int) $item->categoria_id ===
+                            (int) $novo->categoria_id &&
+                            $item->unidade === $novo->unidade
+                        ) {
+                            $existente = $item;
+                            break;
+                        }
+                    }
+                }
+
+                // Encontrou um duplicado, mas ainda não existe decisão.
                 if (
-                    self::normalizarNome($item->nome) ===
-                    self::normalizarNome($novo->nome)
+                    $existente !== null &&
+                    $decisaoDuplicado === null
                 ) {
-                    $existente = $item;
-                    break;
+                    $transacao->rollBack();
+
+                    return [
+                        'estado' => 'duplicado',
+                        'item' => $existente,
+                    ];
+                }
+
+                // O utilizador recusou a associação.
+                if ($decisaoDuplicado === 'separado') {
+                    $existente = null;
                 }
             }
 
             if ($existente !== null) {
 
-                $unidadeDiferente =
-                    $novo->unidade !== $existente->unidade;
+                // Associar ao item existente.
+                // Categoria, unidade e nome do existente prevalecem.
+                $novo->nome = $existente->nome;
+                $novo->categoria_id = $existente->categoria_id;
+                $novo->unidade = $existente->unidade;
 
-                $categoriaDiferente =
-                    (int) $novo->categoria_id !==
-                    (int) $existente->categoria_id;
-
-                // Não guardar se unidade ou categoria forem diferentes
-                if ($unidadeDiferente || $categoriaDiferente) {
-                    $transacao->rollBack();
-
-                    return [
-                        'estado' => 'incompativel',
-                        'item' => $existente,
-                        'unidadeDiferente' => $unidadeDiferente,
-                        'categoriaDiferente' => $categoriaDiferente,
-                    ];
-                }
-
-                // Somar as quantidades
                 $anterior = number_format(
-                    (float) $existente->quantidade, 2, '.', ''
+                    (float) $existente->quantidade,
+                    2,
+                    '.',
+                    ''
                 );
 
                 $nova = number_format(
                     (float) $anterior + (float) $novo->quantidade,
-                    2, '.', ''
+                    2,
+                    '.',
+                    ''
                 );
 
                 $validadeDiferente =
@@ -184,15 +261,16 @@ class ItemDespensa extends \yii\db\ActiveRecord
                     (string) $existente->validade;
 
                 if ($nova !== $anterior) {
-                    if ($existente->updateAttributes(
-                            ['quantidade' => $nova]
-                        ) !== 1) {
+                    if (
+                        $existente->updateAttributes([
+                            'quantidade' => $nova,
+                        ]) !== 1
+                    ) {
                         throw new \RuntimeException(
                             'Não foi possível atualizar a quantidade.'
                         );
                     }
 
-                    // Guardar no histórico através do ActiveRecord.
                     MovimentoStock::registar(
                         (int) $existente->id,
                         $utilizadorId,
@@ -210,14 +288,13 @@ class ItemDespensa extends \yii\db\ActiveRecord
                 ];
             }
 
-            // Não existe: criar um produto novo
+            // Criar um novo item independente.
             if (!$novo->save(false)) {
                 throw new \RuntimeException(
                     'Não foi possível criar o item.'
                 );
             }
 
-            // Registar a criação inicial do item.
             MovimentoStock::registar(
                 (int) $novo->id,
                 $utilizadorId,

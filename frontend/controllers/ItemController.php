@@ -69,63 +69,107 @@ class ItemController extends Controller
         $model = new ItemDespensa();
         $model->despensa_id = $despensa->id;
 
-        $avisoDuplicado = null;
+        $modoItem = 'existente';
+        $itemSelecionadoId = 0;
+        $duplicado = null;
 
         if ($model->load(Yii::$app->request->post())) {
 
-            // Normalizar espaços do nome apresentado
-            $model->nome = trim(
-                preg_replace(
-                    '/[\s\p{Z}]+/u',
-                    ' ',
-                    (string) $model->nome
-                ) ?? (string) $model->nome
+            $modoItem = (string) Yii::$app->request->post(
+                'modoItem',
+                'existente'
             );
 
-            // Nunca confiar na despensa enviada pelo formulário
+            $itemSelecionadoId = (int) Yii::$app->request->post(
+                'itemExistenteId',
+                0
+            );
+
+            $decisaoDuplicado = Yii::$app->request->post(
+                'decisaoDuplicado'
+            );
+
+            if ($decisaoDuplicado === '') {
+                $decisaoDuplicado = null;
+            }
+
+            // Ignorar alterações à despensa enviadas pelo formulário.
             $model->despensa_id = $despensa->id;
 
-            if ($model->validate()) {
+            if ($modoItem === 'existente') {
+
+                // Validar o ID escolhido, a categoria e a despensa.
+                $existente = ItemDespensa::find()
+                    ->where([
+                        'id' => $itemSelecionadoId,
+                        'categoria_id' => $model->categoria_id,
+                        'despensa_id' => $despensa->id,
+                    ])
+                    ->one();
+
+                if ($existente === null) {
+                    $model->addError(
+                        'categoria_id',
+                        'Seleciona um item existente desta categoria.'
+                    );
+                } else {
+                    // Utilizar os dados reais da base de dados.
+                    $model->nome = $existente->nome;
+                    $model->unidade = $existente->unidade;
+                    $model->validade = $existente->validade;
+                }
+
+                $decisaoDuplicado = null;
+
+            } elseif ($modoItem === 'novo') {
+
+                $itemSelecionadoId = 0;
+
+                $model->nome = trim(
+                    preg_replace(
+                        '/[\s\p{Z}]+/u',
+                        ' ',
+                        (string) $model->nome
+                    ) ?? (string) $model->nome
+                );
+
+                if (
+                    !in_array(
+                        $decisaoDuplicado,
+                        [null, 'associar', 'separado'],
+                        true
+                    )
+                ) {
+                    $decisaoDuplicado = null;
+                }
+
+            } else {
+                $model->addError(
+                    'categoria_id',
+                    'Seleciona um modo de criação válido.'
+                );
+            }
+
+            if (!$model->hasErrors() && $model->validate()) {
 
                 $resultado = ItemDespensa::adicionarOuAcumular(
                     $model,
-                    (int) Yii::$app->user->id
+                    (int) Yii::$app->user->id,
+                    $modoItem === 'existente'
+                        ? $itemSelecionadoId
+                        : null,
+                    $decisaoDuplicado
                 );
 
-                if ($resultado['estado'] === 'incompativel') {
+                if ($resultado['estado'] === 'duplicado') {
 
-                    $existente = $resultado['item'];
-
-                    // Corrigir automaticamente os campos do formulário
-                    $model->nome = $existente->nome;
-                    $model->unidade = $existente->unidade;
-                    $model->categoria_id = $existente->categoria_id;
-
-                    if ($resultado['unidadeDiferente']) {
-                        $model->addError(
-                            'unidade',
-                            'A unidade era diferente da existente. Foi corrigida.'
-                        );
-                    }
-
-                    if ($resultado['categoriaDiferente']) {
-                        $model->addError(
-                            'categoria_id',
-                            'A categoria era diferente da existente. Foi corrigida.'
-                        );
-                    }
-
-                    $avisoDuplicado =
-                        'O produto "' . $existente->nome .
-                        '" já existe na despensa. A unidade e a categoria ' .
-                        'foram ajustadas aos valores existentes. ' .
-                        'Confirma os dados e clica novamente em Guardar Item.';
+                    // Mostrar a pergunta antes de qualquer gravação.
+                    $duplicado = $resultado['item'];
 
                 } else {
 
                     if ($resultado['estado'] === 'acumulado') {
-                        $mensagem =
-                            'Produto já existente: quantidade adicionada com sucesso.';
+                        $mensagem = 'Quantidade adicionada com sucesso.';
 
                         if ($resultado['validadeDiferente']) {
                             $mensagem .=
@@ -153,10 +197,19 @@ class ItemController extends Controller
             'nome'
         );
 
+        // Apenas itens da despensa atualmente ativa.
+        $itensExistentes = ItemDespensa::find()
+            ->where(['despensa_id' => $despensa->id])
+            ->orderBy(['nome' => SORT_ASC])
+            ->all();
+
         return $this->render('create', [
             'model' => $model,
             'categorias' => $categorias,
-            'avisoDuplicado' => $avisoDuplicado,
+            'itensExistentes' => $itensExistentes,
+            'modoItem' => $modoItem,
+            'itemSelecionadoId' => $itemSelecionadoId,
+            'duplicado' => $duplicado,
         ]);
     }
 

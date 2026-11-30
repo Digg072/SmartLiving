@@ -12,6 +12,7 @@ namespace frontend\assets;
 
 use common\assets\ColorModeAsset;
 use yii\bootstrap5\BootstrapAsset;
+use yii\bootstrap5\BootstrapPluginAsset;
 use yii\web\AssetBundle;
 use yii\web\YiiAsset;
 
@@ -33,5 +34,6 @@ class AppAsset extends AssetBundle
         YiiAsset::class,
         BootstrapAsset::class,
         ColorModeAsset::class,
+        BootstrapPluginAsset::class,
     ];
 }

@@ -156,9 +156,28 @@ usort($categoriasOrdenadas, static function ($a, $b) {
                         <tr class="js-item-despensa"
                             data-nome="<?= Html::encode($item->nome) ?>"
                             data-categoria="<?= $categoriaId ?>">
-                            <td><?= Html::encode($item->nome) ?></td>
-                            <td><?= Html::encode($item->quantidade) ?></td>
-                            <td><?= Html::encode($item->unidade) ?></td>
+
+                            <!-- Nome -->
+                            <td>
+                                <?= Html::encode($item->nome) ?>
+                            </td>
+
+                            <!-- Quantidade -->
+                            <td>
+                                <?= Html::encode(number_format(
+                                        (float) $item->quantidade,
+                                        $item->unidade === 'un' ? 0 : 1,
+                                        '.',
+                                        ''
+                                )) ?>
+                            </td>
+
+                            <!-- Unidade -->
+                            <td>
+                                <?= Html::encode($item->unidade) ?>
+                            </td>
+
+                            <!-- Categoria -->
                             <td>
                                 <?= isset($categorias[$categoriaId])
                                         ? Html::encode($categorias[$categoriaId]->nome)
