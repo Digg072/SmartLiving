@@ -12,7 +12,11 @@ return [
     'basePath' => dirname(__DIR__),
     'controllerNamespace' => 'backend\controllers',
     'bootstrap' => ['log'],
-    'modules' => [],
+    'modules' => [
+        'api' => [
+            'class' => \backend\modules\api\ModuleAPI::class,
+        ],
+    ],
     'as access' => [
         'class' => \yii\filters\AccessControl::class,
         'rules' => [
@@ -31,6 +35,17 @@ return [
                 'roles' => ['@'],
             ],
 
+            [
+                'allow' => true,
+                'matchCallback' => static function ($rule, $action): bool {
+                    return in_array(
+                        $action->controller->uniqueId,
+                        ['api/itens', 'api/agregados'],
+                        true
+                    );
+                },
+            ],
+
             // Apenas administradores podem aceder ao Back-Office
             [
                 'allow' => true,
@@ -41,6 +56,9 @@ return [
     'components' => [
         'request' => [
             'csrfParam' => '_csrf-backend',
+            'parsers' => [
+                'application/json' => \yii\web\JsonParser::class,
+            ],
         ],
         'user' => [
             'identityClass' => \common\models\User::class,
