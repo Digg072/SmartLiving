@@ -55,7 +55,7 @@ class SignupForm extends Model
      *
      * @return bool|null whether the creating new account was successful and email was sent.
      */
-    public function signup(MailerInterface $mailer, string $supportEmail, string $appName): bool|null
+    public function signup(MailerInterface $mailer, string $supportEmail, string $appName, ?string $frontendBaseUrl = null): bool|null
     {
         if (!$this->validate()) {
             return null;
@@ -105,7 +105,8 @@ class SignupForm extends Model
             $mailer,
             $user,
             $supportEmail,
-            $appName
+            $appName,
+            $frontendBaseUrl
         );
     }
 
@@ -119,12 +120,34 @@ class SignupForm extends Model
      *
      * @return bool whether the email was sent.
      */
-    protected function sendEmail(MailerInterface $mailer, User $user, string $supportEmail, string $appName): bool
-    {
+    protected function sendEmail(
+        MailerInterface $mailer,
+        User $user,
+        string $supportEmail,
+        string $appName,
+        ?string $frontendBaseUrl = null
+    ): bool {
+        if ($frontendBaseUrl === null) {
+            // Registo realizado diretamente pelo Front-Office.
+            $verifyLink = Yii::$app->urlManager->createAbsoluteUrl([
+                'site/verify-email',
+                'token' => $user->verification_token,
+            ]);
+        } else {
+            // Registo realizado através da API.
+            $verifyLink = $frontendBaseUrl . '?' . http_build_query([
+                    'r' => 'site/verify-email',
+                    'token' => $user->verification_token,
+                ]);
+        }
+
         return $mailer
             ->compose(
                 ['html' => 'emailVerify-html', 'text' => 'emailVerify-text'],
-                ['user' => $user],
+                [
+                    'user' => $user,
+                    'verifyLink' => $verifyLink,
+                ]
             )
             ->setFrom([$supportEmail => $appName . ' robot'])
             ->setTo($this->email)

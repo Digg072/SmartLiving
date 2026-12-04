@@ -12,6 +12,7 @@ use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use common\models\MovimentoStock;
+use common\components\NotificadorMqtt;
 
 class ItemController extends Controller
 {
@@ -179,6 +180,8 @@ class ItemController extends Controller
                         $mensagem = 'Item criado com sucesso.';
                     }
 
+                    NotificadorMqtt::itensAlterados((int) $despensa->id);
+
                     Yii::$app->session->setFlash(
                         'success',
                         $mensagem
@@ -323,6 +326,8 @@ class ItemController extends Controller
 
                     $transaction->commit();
 
+                    NotificadorMqtt::itensAlterados((int) $despensa->id);
+
                     Yii::$app->session->setFlash(
                         'success',
                         'Item atualizado com sucesso.'
@@ -388,6 +393,8 @@ class ItemController extends Controller
                 'Não foi possível eliminar o item.'
             );
         }
+
+        NotificadorMqtt::itensAlterados((int) $despensa->id);
 
         Yii::$app->session->setFlash(
             'success',

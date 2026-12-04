@@ -40,7 +40,7 @@ return [
                 'matchCallback' => static function ($rule, $action): bool {
                     return in_array(
                         $action->controller->uniqueId,
-                        ['api/itens', 'api/agregados'],
+                        ['api/itens', 'api/agregados','api/utilizadores', 'api/despensas',],
                         true
                     );
                 },
@@ -81,14 +81,32 @@ return [
         'errorHandler' => [
             'errorAction' => 'site/error',
         ],
-        /*
         'urlManager' => [
             'enablePrettyUrl' => true,
             'showScriptName' => false,
+            'enableStrictParsing' => false,
             'rules' => [
+                [
+                    'class' => \yii\rest\UrlRule::class,
+                    'controller' => [
+                        'api/itens',
+                        'api/agregados',
+                        'api/utilizadores',
+                    ],
+                    'pluralize' => false,
+                ],
+                [
+                    'class' => \yii\rest\UrlRule::class,
+                    'controller' => 'api/despensas',
+                    'pluralize' => false,
+                    'patterns' => [],
+                    'extraPatterns' => [
+                        'GET ativa' => 'ativa',
+                        'GET {id}/itens' => 'itens',
+                    ],
+                ],
             ],
         ],
-        */
         'assetManager' => [
             'bundles' => [
                 \yii\bootstrap5\BootstrapAsset::class => [

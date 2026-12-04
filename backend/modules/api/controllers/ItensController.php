@@ -11,6 +11,7 @@ use yii\filters\AccessControl;
 use yii\filters\auth\HttpBasicAuth;
 use yii\rest\ActiveController;
 use yii\web\NotFoundHttpException;
+use common\components\NotificadorMqtt;
 
 class ItensController extends ActiveController
 {
@@ -240,6 +241,7 @@ class ItensController extends ActiveController
             ];
         }
 
+        NotificadorMqtt::itensAlterados((int) $despensa->id);
         Yii::$app->response->setStatusCode(
             $resultado['estado'] === 'criado' ? 201 : 200
         );
@@ -350,6 +352,8 @@ class ItensController extends ActiveController
 
             $transacao->commit();
 
+            NotificadorMqtt::itensAlterados((int) $despensa->id);
+
             return $model;
 
         } catch (\Throwable $e) {
@@ -406,6 +410,8 @@ class ItensController extends ActiveController
             }
 
             $transacao->commit();
+
+            NotificadorMqtt::itensAlterados((int) $despensa->id);
 
             Yii::$app->response->setStatusCode(204);
 
