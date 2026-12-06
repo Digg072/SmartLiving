@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="sl_primary">#f87f02</color>
+    <color name="sl_primary_dark">#df7200</color>
+    <color name="sl_background">#f8f6f5</color>
+    <color name="sl_text">#2b2420</color>
+    <color name="sl_secondary">#79736c</color>
+    <color name="sl_border">#e3dfd9</color>
+</resources>

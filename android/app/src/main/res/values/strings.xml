@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">SmartLivingMobile</string>
+    <string name="smartliving_title">SmartLiving</string>
+    <string name="smartliving_slogan">A tua despensa, sempre organizada.</string>
+    <string name="smartliving_login_username_tv">Nome de utilizador</string>
+    <string name="smartliving_login_username_hint">Introduz o teu utilizador</string>
+    <string name="smartliving_login_password_tv">Palavra-passe</string>
+    <string name="smartliving_login_password_hint">Introduz a tua palavra-passe</string>
+    <string name="login_btn">Entrar</string>
+    <string name="login_sem_conta_txt_btn">Ainda não tens conta? Registar</string>
+    <string name="login_configurar_api_txt_btn">Configurar endereço da API</string>
+    <string name="activity_config_servidor_title">Configurar servidor</string>
+    <string name="config_servidor_descricao_txt">Indica o endereço da API SmartLiving para ligares a aplicação ao servidor.</string>
+    <string name="config_servidor_campo_txt">Endereço da API</string>
+    <string name="config_servidor_aviso_txt">O endereço será guardado neste dispositivo.</string>
+    <string name="guardar_endereco_txt_btn">Guardar endereço</string>
+    <string name="txt_voltar">← Voltar</string>
+</resources>
