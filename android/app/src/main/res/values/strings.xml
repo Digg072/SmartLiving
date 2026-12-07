@@ -15,4 +15,53 @@
     <string name="config_servidor_aviso_txt">O endereço será guardado neste dispositivo.</string>
     <string name="guardar_endereco_txt_btn">Guardar endereço</string>
     <string name="txt_voltar">← Voltar</string>
+    <string name="registo_titulo">Criar conta</string>
+    <string name="registo_descricao">Cria uma conta para começares a gerir a tua despensa.</string>
+    <string name="registo_username">Nome de utilizador</string>
+    <string name="registo_email">Email</string>
+    <string name="registo_password">Palavra-passe</string>
+    <string name="registo_confirmar_password">Confirmar palavra-passe</string>
+    <string name="registo_criar_conta">Criar conta</string>
+    <string name="registo_ja_tens_conta">Já tens conta? Entrar</string>
+    <string name="nav_inicio">Início</string>
+    <string name="nav_despensa">Despensa</string>
+    <string name="nav_agregado">Agregado</string>
+    <string name="home_perfil">Perfil</string>
+    <string name="home_titulo">Bem-vindo ao SmartLiving!</string>
+    <string name="home_descricao">Acompanha as últimas alterações na tua despensa.</string>
+    <string name="home_historico">Últimas alterações</string>
+    <string name="home_sem_historico">O histórico será apresentado aqui após a ligação à API.</string>
+    <string name="despensa_titulo">Minha Despensa</string>
+    <string name="despensa_descricao">Consulta e gere os alimentos da tua despensa.</string>
+    <string name="despensa_adicionar">+ Adicionar Item</string>
+    <string name="despensa_pesquisar">Pesquisar itens...</string>
+    <string name="despensa_vazia">Os itens da despensa serão apresentados aqui após a ligação à API.</string>
+    <string-array name="despensa_categorias_filtro">
+        <item>Todas as categorias</item>
+    </string-array>
+
+    <string name="item_adicionar_titulo">Adicionar Item</string>
+    <string name="item_editar_titulo">Editar Item</string>
+    <string name="item_form_descricao">Preenche os dados do alimento.</string>
+
+    <string name="item_nome">Nome do item</string>
+    <string name="item_nome_hint">Ex.: Leite</string>
+
+    <string name="item_quantidade">Quantidade</string>
+    <string name="item_quantidade_hint">Ex.: 2</string>
+
+    <string name="item_unidade">Unidade</string>
+    <string name="item_unidade_hint">Ex.: un, kg, L</string>
+
+    <string name="item_categoria">Categoria</string>
+    <string name="item_validade">Data de validade</string>
+    <string name="item_validade_hint">Selecionar data</string>
+
+    <string name="item_guardar">Guardar Item</string>
+
+    <string-array name="item_categorias_iniciais">
+        <item>Selecionar categoria</item>
+    </string-array>
+
+
 </resources>

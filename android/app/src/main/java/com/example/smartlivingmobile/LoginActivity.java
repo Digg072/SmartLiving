@@ -47,5 +47,14 @@ public class LoginActivity extends AppCompatActivity {
 
             startActivity(intent);
         });
+
+        binding.txtRegistar.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    LoginActivity.this,
+                    RegistoActivity.class
+            );
+
+            startActivity(intent);
+        });
     }
 }

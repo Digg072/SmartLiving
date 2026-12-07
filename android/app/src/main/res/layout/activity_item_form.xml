@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sl_background"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="28dp">
+
+        <!-- Voltar -->
+        <TextView
+            android:id="@+id/txtVoltar"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:text="@string/txt_voltar"
+            android:textColor="@color/sl_primary"
+            android:textSize="16sp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <!-- Título -->
+        <TextView
+            android:id="@+id/txtTituloFormulario"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="@string/item_adicionar_titulo"
+            android:textColor="@color/sl_primary"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/item_form_descricao"
+            android:textColor="@color/sl_text"
+            android:textSize="15sp" />
+
+        <!-- Nome -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="@string/item_nome"
+            android:textColor="@color/sl_text"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/edtNome"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_sl_input"
+            android:hint="@string/item_nome_hint"
+            android:inputType="textCapSentences"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp" />
+
+        <!-- Quantidade -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/item_quantidade"
+            android:textColor="@color/sl_text"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/edtQuantidade"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_sl_input"
+            android:hint="@string/item_quantidade_hint"
+            android:inputType="numberDecimal"
+            android:paddingHorizontal="14dp" />
+
+        <!-- Unidade -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/item_unidade"
+            android:textColor="@color/sl_text"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/edtUnidade"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_sl_input"
+            android:hint="@string/item_unidade_hint"
+            android:inputType="text"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp" />
+
+        <!-- Categoria -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/item_categoria"
+            android:textColor="@color/sl_text"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spinnerCategoria"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_sl_input"
+            android:entries="@array/item_categorias_iniciais"
+            android:paddingHorizontal="14dp" />
+
+        <!-- Validade -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/item_validade"
+            android:textColor="@color/sl_text"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/edtValidade"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_sl_input"
+            android:hint="@string/item_validade_hint"
+            android:focusable="false"
+            android:clickable="true"
+            android:paddingHorizontal="14dp" />
+
+        <!-- Guardar -->
+        <Button
+            android:id="@+id/btnGuardarItem"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="32dp"
+            android:backgroundTint="@color/sl_primary"
+            android:text="@string/item_guardar"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</ScrollView>
