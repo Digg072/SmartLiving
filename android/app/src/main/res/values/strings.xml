@@ -63,5 +63,50 @@
         <item>Selecionar categoria</item>
     </string-array>
 
+    <string name="detalhes_titulo">Detalhes do Item</string>
+    <string name="detalhes_editar">Editar Item</string>
+    <string name="detalhes_eliminar">Eliminar Item</string>
+    <string name="detalhes_valor_pendente">—</string>
+    <string name="detalhes_sem_dados">Os detalhes serão apresentados após a ligação à API.</string>
+
+
+    <string name="agregado_titulo">Agregado Familiar</string>
+    <string name="agregado_descricao">Gere o teu agregado e consulta os seus membros.</string>
+
+    <string name="agregado_nome_label">Nome do agregado</string>
+    <string name="agregado_papel_label">O teu papel</string>
+
+    <string name="agregado_sem_dados">A informação do agregado será apresentada após a ligação à API.</string>
+
+    <string name="agregado_criar">+ Criar Agregado</string>
+    <string name="agregado_editar">Editar Agregado</string>
+    <string name="agregado_eliminar">Eliminar Agregado</string>
+
+    <string name="agregado_membros">Membros do Agregado</string>
+    <string name="agregado_membros_pendente">Os membros serão apresentados após a ligação à API.</string>
+
+    <string name="agregado_form_criar_titulo">Criar Agregado</string>
+    <string name="agregado_form_editar_titulo">Editar Agregado</string>
+    <string name="agregado_form_descricao">Define o nome do teu agregado familiar.</string>
+    <string name="agregado_form_nome_hint">Ex.: Família Silva</string>
+    <string name="agregado_form_info">Poderás gerir os membros do agregado depois de o criares.</string>
+    <string name="agregado_form_guardar">Guardar Agregado</string>
+    <string name="agregado_form_nome_obrigatorio">Introduz o nome do agregado.</string>
+    <string name="agregado_form_api_pendente">A gravação será ativada com a ligação à API.</string>
+
+    <string name="perfil_titulo">O Meu Perfil</string>
+    <string name="perfil_descricao">Consulta e gere os dados da tua conta.</string>
+
+    <string name="perfil_username">Nome de utilizador</string>
+    <string name="perfil_email">Email</string>
+
+    <string name="perfil_sem_dados">Os dados da conta serão apresentados após a ligação à API.</string>
+
+    <string name="perfil_editar">Editar Perfil</string>
+    <string name="perfil_config_servidor">Configuração do Servidor</string>
+    <string name="perfil_terminar_sessao">Terminar Sessão</string>
+
+    <string name="perfil_editar_pendente">A edição do perfil será implementada com a API.</string>
+    <string name="perfil_sessao_pendente">A gestão da sessão será implementada com o login.</string>
 
 </resources>

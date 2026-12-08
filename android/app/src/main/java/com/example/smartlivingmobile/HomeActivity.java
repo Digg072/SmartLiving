@@ -29,11 +29,13 @@ public class HomeActivity extends AppCompatActivity {
 
         // Acesso ao Perfil
         binding.btnPerfil.setOnClickListener(v -> {
-            Toast.makeText(
-                    this,
-                    "O ecrã de Perfil será implementado posteriormente.",
-                    Toast.LENGTH_SHORT
-            ).show();
+
+            Intent intent = new Intent(
+                    HomeActivity.this,
+                    PerfilActivity.class
+            );
+
+            startActivity(intent);
         });
 
         // Navegação inferior
@@ -56,11 +58,14 @@ public class HomeActivity extends AppCompatActivity {
             }
 
             if (id == R.id.navAgregado) {
-                Toast.makeText(
-                        this,
-                        "O ecrã do Agregado será implementado posteriormente.",
-                        Toast.LENGTH_SHORT
-                ).show();
+
+                Intent intent = new Intent(
+                        HomeActivity.this,
+                        AgregadoActivity.class
+                );
+
+                startActivity(intent);
+                return false;
             }
 
             return false;

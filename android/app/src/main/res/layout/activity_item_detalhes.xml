@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sl_background"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="28dp">
+
+        <!-- Voltar -->
+        <TextView
+            android:id="@+id/txtVoltar"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:text="@string/txt_voltar"
+            android:textColor="@color/sl_primary"
+            android:textSize="16sp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <!-- Título -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="@string/detalhes_titulo"
+            android:textColor="@color/sl_primary"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <!-- Nome do item -->
+        <TextView
+            android:id="@+id/txtNomeItem"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="@string/detalhes_valor_pendente"
+            android:textColor="@color/sl_text"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <!-- Quantidade -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="@string/item_quantidade"
+            android:textColor="@color/sl_primary"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtQuantidadeItem"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/detalhes_valor_pendente"
+            android:textColor="@color/sl_text"
+            android:textSize="17sp" />
+
+        <!-- Unidade -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/item_unidade"
+            android:textColor="@color/sl_primary"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtUnidadeItem"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/detalhes_valor_pendente"
+            android:textColor="@color/sl_text"
+            android:textSize="17sp" />
+
+        <!-- Categoria -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/item_categoria"
+            android:textColor="@color/sl_primary"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtCategoriaItem"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/detalhes_valor_pendente"
+            android:textColor="@color/sl_text"
+            android:textSize="17sp" />
+
+        <!-- Validade -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/item_validade"
+            android:textColor="@color/sl_primary"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/txtValidadeItem"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/detalhes_valor_pendente"
+            android:textColor="@color/sl_text"
+            android:textSize="17sp" />
+
+        <!-- Estado temporário -->
+        <TextView
+            android:id="@+id/txtEstadoDetalhes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:gravity="center"
+            android:text="@string/detalhes_sem_dados"
+            android:textColor="@color/sl_text"
+            android:textSize="14sp" />
+
+        <!-- Editar -->
+        <Button
+            android:id="@+id/btnEditarItem"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="28dp"
+            android:backgroundTint="@color/sl_primary"
+            android:text="@string/detalhes_editar"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:textStyle="bold"
+            android:enabled="false" />
+
+        <!-- Eliminar -->
+        <Button
+            android:id="@+id/btnEliminarItem"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@android:color/holo_red_dark"
+            android:text="@string/detalhes_eliminar"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:textStyle="bold"
+            android:enabled="false" />
+
+    </LinearLayout>
+</ScrollView>

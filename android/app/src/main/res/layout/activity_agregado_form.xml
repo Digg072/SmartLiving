@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/sl_background"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="28dp">
+
+        <!-- Voltar -->
+        <TextView
+            android:id="@+id/txtVoltar"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/txt_voltar"
+            android:textColor="@color/sl_primary"
+            android:textSize="16sp" />
+
+        <!-- Título -->
+        <TextView
+            android:id="@+id/txtTituloFormulario"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="@string/agregado_form_criar_titulo"
+            android:textColor="@color/sl_primary"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <!-- Descrição -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/agregado_form_descricao"
+            android:textColor="@color/sl_text"
+            android:textSize="15sp" />
+
+        <!-- Nome do agregado -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="36dp"
+            android:text="@string/agregado_nome_label"
+            android:textColor="@color/sl_text"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/edtNomeAgregado"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_sl_input"
+            android:hint="@string/agregado_form_nome_hint"
+            android:inputType="textCapSentences"
+            android:paddingHorizontal="14dp"
+            android:singleLine="true" />
+
+        <!-- Informação -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="@string/agregado_form_info"
+            android:textColor="@color/sl_text"
+            android:textSize="14sp" />
+
+        <!-- Guardar -->
+        <Button
+            android:id="@+id/btnGuardarAgregado"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="36dp"
+            android:backgroundTint="@color/sl_primary"
+            android:text="@string/agregado_form_guardar"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</ScrollView>
