@@ -10,6 +10,10 @@ import androidx.core.view.WindowInsetsCompat;
 import android.widget.Toast;
 import com.example.smartlivingmobile.databinding.ActivityHomeBinding;
 import android.content.Intent;
+import android.view.View;
+import androidx.fragment.app.Fragment;
+import com.example.smartlivingmobile.fragments.DespensaFragment;
+import com.example.smartlivingmobile.fragments.AgregadoFragment;
 
 public class HomeActivity extends AppCompatActivity {
 
@@ -44,31 +48,34 @@ public class HomeActivity extends AppCompatActivity {
             int id = item.getItemId();
 
             if (id == R.id.navInicio) {
+                binding.layoutInicio.setVisibility(View.VISIBLE);
+                binding.fragmentContainer.setVisibility(View.GONE);
                 return true;
             }
 
             if (id == R.id.navDespensa) {
-                Intent intent = new Intent(
-                        HomeActivity.this,
-                        DespensaActivity.class
-                );
-
-                startActivity(intent);
-                return false;
+                carregarFragmento(new DespensaFragment());
+                return true;
             }
 
             if (id == R.id.navAgregado) {
-
-                Intent intent = new Intent(
-                        HomeActivity.this,
-                        AgregadoActivity.class
-                );
-
-                startActivity(intent);
-                return false;
+                carregarFragmento(new AgregadoFragment());
+                return true;
             }
 
             return false;
         });
+    }
+
+    private void carregarFragmento(Fragment fragment) {
+
+        binding.layoutInicio.setVisibility(View.GONE);
+        binding.fragmentContainer.setVisibility(View.VISIBLE);
+
+        getSupportFragmentManager()
+                .beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.fragmentContainer, fragment)
+                .commit();
     }
 }

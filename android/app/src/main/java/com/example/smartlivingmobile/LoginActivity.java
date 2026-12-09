@@ -10,8 +10,14 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.smartlivingmobile.databinding.ActivityLoginBinding;
 import android.content.Intent;
+import android.widget.Toast;
 
-public class LoginActivity extends AppCompatActivity {
+import org.json.JSONObject;
+
+import com.example.smartlivingmobile.listeners.LoginListener;
+import com.example.smartlivingmobile.modelo.SingletonGestorSmartLiving;
+
+public class LoginActivity extends AppCompatActivity implements LoginListener {
 
     private ActivityLoginBinding binding;
 
@@ -56,5 +62,66 @@ public class LoginActivity extends AppCompatActivity {
 
             startActivity(intent);
         });
+
+        binding.btnEntrar.setOnClickListener(v -> {
+
+            String username = binding.edtUsername
+                    .getText().toString().trim();
+
+            String password = binding.edtPassword
+                    .getText().toString();
+
+            if (username.isEmpty()) {
+                binding.edtUsername.setError(
+                        "Introduz o username."
+                );
+                return;
+            }
+
+            if (password.isEmpty()) {
+                binding.edtPassword.setError(
+                        "Introduz a password."
+                );
+                return;
+            }
+
+            binding.btnEntrar.setEnabled(false);
+
+            SingletonGestorSmartLiving
+                    .getInstance(this)
+                    .loginAPI(username, password, this);
+        });
+    }
+
+    @Override
+    public void onValidateLogin(JSONObject utilizador) {
+
+        binding.btnEntrar.setEnabled(true);
+
+        Toast.makeText(
+                this,
+                "Login efetuado com sucesso!",
+                Toast.LENGTH_SHORT
+        ).show();
+
+        Intent intent = new Intent(
+                LoginActivity.this,
+                HomeActivity.class
+        );
+
+        startActivity(intent);
+        finish();
+    }
+
+    @Override
+    public void onErroLogin(String mensagem) {
+
+        binding.btnEntrar.setEnabled(true);
+
+        Toast.makeText(
+                this,
+                mensagem,
+                Toast.LENGTH_LONG
+        ).show();
     }
 }

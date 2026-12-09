@@ -8,39 +8,10 @@
     android:orientation="vertical"
     android:background="@color/sl_background">
 
-    <!-- Cabeçalho -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="24dp">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/app_name"
-            android:textColor="@color/sl_primary"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <ImageButton
-            android:id="@+id/btnPerfil"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@drawable/ic_perfil"
-            app:tint="@color/sl_primary"
-            android:contentDescription="@string/home_perfil" />
-
-    </LinearLayout>
-
     <!-- Conteúdo -->
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
         android:fillViewport="true">
 
         <LinearLayout
@@ -193,16 +164,5 @@
 
         </LinearLayout>
     </ScrollView>
-
-    <!-- Navegação inferior -->
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottomNavigation"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@android:color/white"
-        app:labelVisibilityMode="labeled"
-        app:itemIconTint="@color/sl_bottom_nav_color"
-        app:itemTextColor="@color/sl_bottom_nav_color"
-        app:menu="@menu/menu_bottom" />
 
 </LinearLayout>
