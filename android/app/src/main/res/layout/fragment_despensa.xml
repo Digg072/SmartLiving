@@ -43,6 +43,17 @@
             android:textColor="@android:color/white"
             android:textStyle="bold" />
 
+        <!-- Atualizar produtos -->
+        <Button
+            android:id="@+id/btnAtualizarItens"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/despensa_atualizar"
+            android:textAllCaps="false"
+            android:backgroundTint="@color/sl_primary"
+            android:textColor="@android:color/white" />
+
         <!-- Pesquisa -->
         <EditText
             android:id="@+id/edtPesquisar"

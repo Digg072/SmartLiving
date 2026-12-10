@@ -108,7 +108,9 @@
 
     <string name="perfil_editar_pendente">A edição do perfil será implementada com a API.</string>
     <string name="perfil_sessao_pendente">A gestão da sessão será implementada com o login.</string>
-    <!-- TODO: Remove or change this placeholder text -->
+
     <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="despensa_atualizar">↻ Atualizar</string>
+    <string name="despensa_atualizando">A atualizar...</string>
 
 </resources>

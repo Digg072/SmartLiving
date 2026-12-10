@@ -16,6 +16,10 @@ import org.json.JSONObject;
 
 import com.example.smartlivingmobile.listeners.LoginListener;
 import com.example.smartlivingmobile.modelo.SingletonGestorSmartLiving;
+import com.example.smartlivingmobile.listeners.ItensListener;
+import com.example.smartlivingmobile.modelo.Item;
+
+import java.util.ArrayList;
 
 public class LoginActivity extends AppCompatActivity implements LoginListener {
 
@@ -93,16 +97,45 @@ public class LoginActivity extends AppCompatActivity implements LoginListener {
         });
     }
 
+
     @Override
     public void onValidateLogin(JSONObject utilizador) {
 
-        binding.btnEntrar.setEnabled(true);
+        // O login já foi validado pela API.
+        // Vamos carregar a despensa antes de abrir a Home.
+        binding.btnEntrar.setText("A carregar despensa...");
 
-        Toast.makeText(
-                this,
-                "Login efetuado com sucesso!",
-                Toast.LENGTH_SHORT
-        ).show();
+        SingletonGestorSmartLiving
+                .getInstance(this)
+                .getItensDespensaAPI(new ItensListener() {
+
+                    @Override
+                    public void onRefreshListaItens(
+                            ArrayList<Item> itens,
+                            String nomeDespensa) {
+
+                        // Dados guardados no Singleton.
+                        abrirHome();
+                    }
+
+                    @Override
+                    public void onErroItens(String mensagem) {
+
+                        // Permitir entrar mesmo que a despensa
+                        // não esteja disponível neste momento.
+                        Toast.makeText(
+                                LoginActivity.this,
+                                "Não foi possível carregar a despensa: "
+                                        + mensagem,
+                                Toast.LENGTH_LONG
+                        ).show();
+
+                        abrirHome();
+                    }
+                });
+    }
+
+    private void abrirHome() {
 
         Intent intent = new Intent(
                 LoginActivity.this,
