@@ -29,11 +29,15 @@ import com.example.smartlivingmobile.utils.ItemJsonParser;
 
 import org.json.JSONArray;
 import java.util.ArrayList;
+import com.example.smartlivingmobile.listeners.ItemListener;
 
 public class SingletonGestorSmartLiving {
 
     // Única instância da classe
     private static SingletonGestorSmartLiving INSTANCE = null;
+
+    private final Map<Integer, String> categoriasEmMemoria =
+            new HashMap<>();
 
     // Fila de pedidos HTTP
     private final RequestQueue volleyQueue;
@@ -142,6 +146,7 @@ public class SingletonGestorSmartLiving {
                         itensEmMemoria.clear();
                         nomeDespensaEmMemoria = "";
                         despensaCarregada = false;
+                        categoriasEmMemoria.clear();
 
                         loginListener.onValidateLogin(utilizador);
 
@@ -289,6 +294,7 @@ public class SingletonGestorSmartLiving {
                 new DefaultRetryPolicy(15000, 0, 1.0f)
         );
 
+        pedidoDespensa.setShouldCache(false);
         volleyQueue.add(pedidoDespensa);
     }
 
@@ -315,19 +321,40 @@ public class SingletonGestorSmartLiving {
                                 JSONArray dadosItens =
                                         resposta.getJSONArray("itens");
 
+                                JSONArray dadosCategorias =
+                                        resposta.getJSONArray("categorias");
+
+                                // Interpretar os itens
                                 ArrayList<Item> itens =
                                         ItemJsonParser.parserJsonItens(dadosItens);
 
-                                // Atualizar os dados guardados na sessão
+                                // Interpretar as categorias
+                                Map<Integer, String> categorias =
+                                        new HashMap<>();
+
+                                for (int i = 0; i < dadosCategorias.length(); i++) {
+
+                                    JSONObject categoria =
+                                            dadosCategorias.getJSONObject(i);
+
+                                    categorias.put(
+                                            categoria.getInt("id"),
+                                            categoria.getString("nome")
+                                    );
+                                }
+
+                                // Guardar os dados da sessão
                                 itensEmMemoria.clear();
                                 itensEmMemoria.addAll(itens);
+
+                                categoriasEmMemoria.clear();
+                                categoriasEmMemoria.putAll(categorias);
 
                                 nomeDespensaEmMemoria =
                                         despensa.getString("nome");
 
                                 despensaCarregada = true;
 
-                                // Notificar o ecrã que pediu a atualização
                                 listener.onRefreshListaItens(
                                         getItensEmMemoria(),
                                         nomeDespensaEmMemoria
@@ -335,7 +362,7 @@ public class SingletonGestorSmartLiving {
 
                             } catch (JSONException e) {
                                 listener.onErroItens(
-                                        "Erro ao interpretar os itens."
+                                        "Erro ao interpretar os dados da despensa."
                                 );
                             }
                         },
@@ -361,6 +388,7 @@ public class SingletonGestorSmartLiving {
                 new DefaultRetryPolicy(15000, 0, 1.0f)
         );
 
+        pedidoItens.setShouldCache(false);
         volleyQueue.add(pedidoItens);
     }
 
@@ -377,6 +405,102 @@ public class SingletonGestorSmartLiving {
     // Obter o nome da despensa
     public String getNomeDespensaEmMemoria() {
         return nomeDespensaEmMemoria;
+    }
+
+
+
+    public Item getItemEmMemoria(int itemId) {
+
+        for (Item item : itensEmMemoria) {
+
+            if (item.getId() == itemId) {
+                return item;
+            }
+        }
+
+        return null;
+    }
+
+
+    public void getItemAPI(
+            int itemId,
+            final ItemListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null) {
+
+            listener.onErroItem(
+                    "É necessário iniciar sessão."
+            );
+            return;
+        }
+
+        if (getUrlAPI().isEmpty() || itemId <= 0) {
+            listener.onErroItem(
+                    "Servidor ou item inválido."
+            );
+            return;
+        }
+
+        String url = getUrlAPI() + "/itens/" + itemId;
+
+        JsonObjectRequest pedido = new JsonObjectRequest(
+                Request.Method.GET,
+                url,
+                null,
+
+                resposta -> {
+                    try {
+                        Item item =
+                                ItemJsonParser.parserJsonItem(
+                                        resposta
+                                );
+
+                        listener.onItemCarregado(item);
+
+                    } catch (JSONException e) {
+                        listener.onErroItem(
+                                "Erro ao interpretar o item."
+                        );
+                    }
+                },
+
+                erro -> {
+                    int codigo = erro.networkResponse != null
+                            ? erro.networkResponse.statusCode
+                            : -1;
+
+                    listener.onErroItem(
+                            "Erro ao consultar item. HTTP "
+                                    + codigo
+                    );
+                }
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(15000, 0, 1.0f)
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+
+    public Map<Integer, String> getCategoriasEmMemoria() {
+        return new HashMap<>(categoriasEmMemoria);
+    }
+
+    public String getNomeCategoriaEmMemoria(int categoriaId) {
+        return categoriasEmMemoria.getOrDefault(
+                categoriaId,
+                "Sem categoria"
+        );
     }
 
 }

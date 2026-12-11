@@ -4,55 +4,96 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:padding="16dp"
-    android:background="@drawable/bg_sl_input"
-    android:foreground="?attr/selectableItemBackground"
-    android:clickable="true"
-    android:focusable="true">
+    android:orientation="vertical">
 
-    <!-- Informação do produto -->
-    <LinearLayout
-        android:layout_width="0dp"
+    <!-- Cabeçalho do grupo de categoria -->
+    <TextView
+        android:id="@+id/txtTituloCategoria"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp"
+        android:textColor="@color/sl_primary"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/txtNomeItem"
-            android:layout_width="match_parent"
+    <!-- Cartão do produto -->
+    <LinearLayout
+        android:id="@+id/cartaoItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:padding="16dp"
+        android:background="@drawable/bg_sl_input"
+        android:foreground="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true">
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/txtNomeItem"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/sl_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/txtQuantidadeItem"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/sl_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/txtCategoriaItem"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/sl_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/txtValidadeItem"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/sl_text"
+                android:textSize="14sp" />
+
+            <!-- Aviso de validade -->
+            <TextView
+                android:id="@+id/txtAvisoValidade"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="5dp"
+                android:background="@drawable/bg_sl_input"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <!-- Seta para os detalhes -->
+        <TextView
+            android:layout_width="32dp"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="›"
+            android:textSize="32sp"
             android:textColor="@color/sl_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/txtQuantidadeItem"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/sl_text"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/txtValidadeItem"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/sl_text"
-            android:textSize="14sp" />
+            android:importantForAccessibility="no" />
 
     </LinearLayout>
-
-    <!-- Seta para os detalhes -->
-    <TextView
-        android:layout_width="32dp"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="›"
-        android:textSize="32sp"
-        android:textColor="@color/sl_primary"
-        android:importantForAccessibility="no" />
 
 </LinearLayout>

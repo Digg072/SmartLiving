@@ -113,4 +113,17 @@
     <string name="despensa_atualizar">↻ Atualizar</string>
     <string name="despensa_atualizando">A atualizar...</string>
 
+
+    <string name="despensa_ordenar_por">Ordenar por</string>
+
+    <string-array name="despensa_ordenacoes">
+        <item>Categoria — A–Z</item>
+        <item>Categoria — Z–A</item>
+        <item>Validade — mais cedo</item>
+        <item>Validade — mais tarde</item>
+        <item>Nome do item — A–Z</item>
+        <item>Nome do item — Z–A</item>
+    </string-array>
+
+
 </resources>

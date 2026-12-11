@@ -6,6 +6,7 @@ use Yii;
 use common\models\Despensa;
 use common\models\ItemDespensa;
 use common\models\User;
+use common\models\Categoria;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\filters\auth\HttpBasicAuth;
@@ -101,10 +102,19 @@ class DespensasController extends Controller
             ->asArray()
             ->all();
 
+
+        $categorias = Categoria::find()
+            ->select(['id', 'nome'])
+            ->orderBy(['nome' => SORT_ASC])
+            ->asArray()
+            ->all();
+
         return [
             'despensa' => $this->dadosDespensa($despensa),
             'itens' => $itens,
+            'categorias' => $categorias,
         ];
+
     }
 
     // Usar a lógica da despensa ativa já existente.

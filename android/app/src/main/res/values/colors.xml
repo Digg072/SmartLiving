@@ -12,4 +12,8 @@
     <color name="light_blue_600">#FF039BE5</color>
     <color name="gray_400">#FFBDBDBD</color>
     <color name="gray_600">#FF757575</color>
+
+    <color name="sl_validade_expirada">#C62828</color>
+    <color name="sl_validade_hoje">#EF6C00</color>
+    <color name="sl_validade_breve">#FBC02D</color>
 </resources>

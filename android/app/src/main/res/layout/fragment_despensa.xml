@@ -31,28 +31,40 @@
             android:textColor="@color/sl_text"
             android:textSize="14sp" />
 
-        <!-- Adicionar item -->
-        <Button
-            android:id="@+id/btnAdicionarItem"
+        <!-- Botões Adicionar e Atualizar -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="50dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:backgroundTint="@color/sl_primary"
-            android:text="@string/despensa_adicionar"
-            android:textAllCaps="false"
-            android:textColor="@android:color/white"
-            android:textStyle="bold" />
+            android:orientation="horizontal">
 
-        <!-- Atualizar produtos -->
-        <Button
-            android:id="@+id/btnAtualizarItens"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="10dp"
-            android:text="@string/despensa_atualizar"
-            android:textAllCaps="false"
-            android:backgroundTint="@color/sl_primary"
-            android:textColor="@android:color/white" />
+            <Button
+                android:id="@+id/btnAdicionarItem"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:backgroundTint="@color/sl_primary"
+                android:text="@string/despensa_adicionar"
+                android:textSize="12sp"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnAtualizarItens"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:backgroundTint="@color/sl_primary"
+                android:text="@string/despensa_atualizar"
+                android:textSize="12sp"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:textStyle="bold" />
+
+        </LinearLayout>
 
         <!-- Pesquisa -->
         <EditText
@@ -66,15 +78,68 @@
             android:singleLine="true"
             android:paddingHorizontal="14dp" />
 
-        <!-- Filtro de categorias -->
-        <Spinner
-            android:id="@+id/spinnerCategorias"
+
+        <!-- Filtros e ordenação lado a lado -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="@drawable/bg_sl_input"
-            android:entries="@array/despensa_categorias_filtro"
-            android:paddingHorizontal="14dp" />
+            android:orientation="horizontal">
+
+            <!-- Categoria -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Categoria"
+                    android:textColor="@color/sl_text"
+                    android:textStyle="bold"
+                    android:textSize="14sp" />
+
+                <Spinner
+                    android:id="@+id/spinnerCategorias"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_sl_input"
+                    android:paddingHorizontal="8dp" />
+
+            </LinearLayout>
+
+            <!-- Ordenação -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/despensa_ordenar_por"
+                    android:textColor="@color/sl_text"
+                    android:textStyle="bold"
+                    android:textSize="14sp" />
+
+                <Spinner
+                    android:id="@+id/spinnerOrdenacao"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_sl_input"
+                    android:entries="@array/despensa_ordenacoes"
+                    android:paddingHorizontal="8dp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
 
         <!-- Lista de itens -->
         <FrameLayout

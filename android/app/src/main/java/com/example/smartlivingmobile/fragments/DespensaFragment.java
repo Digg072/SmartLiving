@@ -2,34 +2,48 @@ package com.example.smartlivingmobile.fragments;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.smartlivingmobile.ItemDetalhesActivity;
 import com.example.smartlivingmobile.ItemFormActivity;
 import com.example.smartlivingmobile.R;
+import com.example.smartlivingmobile.adaptadores.ItemRecyclerAdapter;
 import com.example.smartlivingmobile.databinding.FragmentDespensaBinding;
-import android.widget.Toast;
-
+import com.example.smartlivingmobile.listeners.ItensListener;
 import com.example.smartlivingmobile.modelo.Item;
 import com.example.smartlivingmobile.modelo.SingletonGestorSmartLiving;
-import com.example.smartlivingmobile.listeners.ItensListener;
 
+import java.text.Collator;
+import java.text.Normalizer;
 import java.util.ArrayList;
-import com.example.smartlivingmobile.adaptadores.ItemRecyclerAdapter;
-import com.example.smartlivingmobile.ItemDetalhesActivity;
+import java.util.Locale;
+import java.util.Map;
 
-public class DespensaFragment extends Fragment implements ItensListener {
+public class DespensaFragment extends Fragment
+        implements ItensListener {
 
     private FragmentDespensaBinding binding;
 
+    // Relacionar as posições do Spinner com IDs reais
+    private final ArrayList<Integer> idsCategorias =
+            new ArrayList<>();
+
+    private final Locale portugal =
+            Locale.forLanguageTag("pt-PT");
+
     public DespensaFragment() {
-        // Construtor vazio obrigatório
     }
 
     @Nullable
@@ -40,40 +54,10 @@ public class DespensaFragment extends Fragment implements ItensListener {
             @Nullable Bundle savedInstanceState) {
 
         binding = FragmentDespensaBinding.inflate(
-                inflater, container, false
+                inflater,
+                container,
+                false
         );
-
-
-// Obter os dados da sessão atual
-        SingletonGestorSmartLiving gestor =
-                SingletonGestorSmartLiving.getInstance(
-                        requireContext()
-                );
-
-        // Apresentar imediatamente os dados existentes
-        if (gestor.temDespensaCarregada()) {
-
-            mostrarItens(gestor.getItensEmMemoria());
-
-        } else {
-
-            binding.txtDespensaVazia.setText(
-                    "Os dados ainda não foram carregados. "
-                            + "Clica em Atualizar."
-            );
-        }
-
-        // Só consultar a API quando o utilizador clicar
-        binding.btnAtualizarItens.setOnClickListener(v -> {
-
-            binding.btnAtualizarItens.setEnabled(false);
-            binding.btnAtualizarItens.setText(
-                    R.string.despensa_atualizando
-            );
-
-            gestor.getItensDespensaAPI(this);
-        });
-
 
         return binding.getRoot();
     }
@@ -85,12 +69,11 @@ public class DespensaFragment extends Fragment implements ItensListener {
 
         super.onViewCreated(view, savedInstanceState);
 
-        // Preparar RecyclerView
         binding.recyclerItens.setLayoutManager(
                 new LinearLayoutManager(requireContext())
         );
 
-        // Adicionar item
+        // Botão Adicionar
         binding.btnAdicionarItem.setOnClickListener(v -> {
 
             Intent intent = new Intent(
@@ -100,87 +83,368 @@ public class DespensaFragment extends Fragment implements ItensListener {
 
             startActivity(intent);
         });
-    }
 
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
-    }
+        // Pesquisa em tempo real
+        binding.edtPesquisar.addTextChangedListener(
+                new TextWatcher() {
 
+                    @Override
+                    public void beforeTextChanged(
+                            CharSequence s,
+                            int start,
+                            int count,
+                            int after) {
+                    }
 
-    @Override
-    public void onRefreshListaItens(
-            ArrayList<Item> itens,
-            String nomeDespensa) {
+                    @Override
+                    public void onTextChanged(
+                            CharSequence s,
+                            int start,
+                            int before,
+                            int count) {
 
-        if (!isAdded() || binding == null) {
-            return;
-        }
+                        aplicarFiltrosOrdenacao();
+                    }
 
-        // Reativar o botão
-        binding.btnAtualizarItens.setEnabled(true);
-        binding.btnAtualizarItens.setText(
-                R.string.despensa_atualizar
+                    @Override
+                    public void afterTextChanged(
+                            Editable s) {
+                    }
+                }
         );
 
-        // Mostrar a lista mais recente
-        mostrarItens(itens);
+        // Filtro por categoria e ordenação
+        AdapterView.OnItemSelectedListener listenerSpinner =
+                new AdapterView.OnItemSelectedListener() {
 
-        Toast.makeText(
-                requireContext(),
-                "Despensa atualizada!",
-                Toast.LENGTH_SHORT
-        ).show();
-    }
+                    @Override
+                    public void onItemSelected(
+                            AdapterView<?> parent,
+                            View view,
+                            int position,
+                            long id) {
 
-    @Override
-    public void onErroItens(String mensagem) {
+                        aplicarFiltrosOrdenacao();
+                    }
 
-        if (!isAdded() || binding == null) {
-            return;
-        }
+                    @Override
+                    public void onNothingSelected(
+                            AdapterView<?> parent) {
+                    }
+                };
 
-        // Permitir tentar novamente
-        binding.btnAtualizarItens.setEnabled(true);
-        binding.btnAtualizarItens.setText(
-                R.string.despensa_atualizar
+        binding.spinnerCategorias.setOnItemSelectedListener(
+                listenerSpinner
         );
+
+        binding.spinnerOrdenacao.setOnItemSelectedListener(
+                listenerSpinner
+        );
+
+        // Carregar as categorias da sessão
+        preencherCategorias();
 
         SingletonGestorSmartLiving gestor =
                 SingletonGestorSmartLiving.getInstance(
                         requireContext()
                 );
 
-        // Se não existem dados guardados, apresentar o erro
-        if (!gestor.temDespensaCarregada()) {
+        // Mostrar os dados da memória
+        aplicarFiltrosOrdenacao();
 
-            binding.txtDespensaVazia.setText(mensagem);
-        }
+        // Atualizar apenas quando o utilizador clicar
+        binding.btnAtualizarItens.setOnClickListener(v -> {
 
-        // Se existem dados guardados, mantê-los visíveis
-        Toast.makeText(
-                requireContext(),
-                mensagem,
-                Toast.LENGTH_LONG
-        ).show();
+            binding.btnAtualizarItens.setEnabled(false);
+            binding.btnAtualizarItens.setText(
+                    R.string.despensa_atualizando
+            );
+
+            gestor.getItensDespensaAPI(this);
+        });
     }
 
+    // Preencher Spinner com categorias reais
+    private void preencherCategorias() {
 
-    private void mostrarItens(ArrayList<Item> itens) {
-
-        if (!isAdded() || binding == null) {
+        if (binding == null) {
             return;
         }
 
-        if (itens.isEmpty()) {
+        int categoriaAnterior = categoriaSelecionada();
+
+        SingletonGestorSmartLiving gestor =
+                SingletonGestorSmartLiving.getInstance(
+                        requireContext()
+                );
+
+        Map<Integer, String> categorias =
+                gestor.getCategoriasEmMemoria();
+
+        ArrayList<Map.Entry<Integer, String>> entradas =
+                new ArrayList<>(categorias.entrySet());
+
+        Collator comparador =
+                Collator.getInstance(portugal);
+
+        entradas.sort((a, b) ->
+                comparador.compare(
+                        a.getValue(),
+                        b.getValue()
+                )
+        );
+
+        idsCategorias.clear();
+        idsCategorias.add(0);
+
+        ArrayList<String> nomes =
+                new ArrayList<>();
+
+        nomes.add("Todas as categorias");
+
+        for (Map.Entry<Integer, String> categoria : entradas) {
+
+            idsCategorias.add(categoria.getKey());
+            nomes.add(categoria.getValue());
+        }
+
+        ArrayAdapter<String> adapter =
+                new ArrayAdapter<>(
+                        requireContext(),
+                        android.R.layout.simple_spinner_item,
+                        nomes
+                );
+
+        adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
+
+        binding.spinnerCategorias.setAdapter(adapter);
+
+        int posicao = idsCategorias.indexOf(
+                categoriaAnterior
+        );
+
+        binding.spinnerCategorias.setSelection(
+                posicao >= 0 ? posicao : 0
+        );
+    }
+
+    // Obter o ID da categoria selecionada
+    private int categoriaSelecionada() {
+
+        if (binding == null) {
+            return 0;
+        }
+
+        int posicao =
+                binding.spinnerCategorias.getSelectedItemPosition();
+
+        if (posicao < 0 || posicao >= idsCategorias.size()) {
+            return 0;
+        }
+
+        return idsCategorias.get(posicao);
+    }
+
+    // Normalizar texto como no Front-Office
+    private String normalizar(String texto) {
+
+        if (texto == null) {
+            return "";
+        }
+
+        return Normalizer.normalize(
+                        texto,
+                        Normalizer.Form.NFD
+                )
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase(portugal)
+                .trim();
+    }
+
+    // Filtrar e ordenar sem fazer pedidos HTTP
+    private void aplicarFiltrosOrdenacao() {
+
+        if (binding == null || !isAdded()) {
+            return;
+        }
+
+        SingletonGestorSmartLiving gestor =
+                SingletonGestorSmartLiving.getInstance(
+                        requireContext()
+                );
+
+        if (!gestor.temDespensaCarregada()) {
+
+            binding.recyclerItens.setVisibility(View.GONE);
+            binding.txtDespensaVazia.setVisibility(View.VISIBLE);
+            binding.txtDespensaVazia.setText(
+                    "Os dados ainda não foram carregados. "
+                            + "Clica em Atualizar."
+            );
+
+            return;
+        }
+
+        ArrayList<Item> todos =
+                gestor.getItensEmMemoria();
+
+        ArrayList<Item> filtrados =
+                new ArrayList<>();
+
+        String pesquisa = normalizar(
+                binding.edtPesquisar.getText().toString()
+        );
+
+        int categoriaId = categoriaSelecionada();
+
+        // Pesquisa e filtro por categoria
+        for (Item item : todos) {
+
+            boolean correspondeNome =
+                    normalizar(item.getNome())
+                            .startsWith(pesquisa);
+
+            boolean correspondeCategoria =
+                    categoriaId == 0 ||
+                            item.getCategoriaId() == categoriaId;
+
+            if (correspondeNome && correspondeCategoria) {
+                filtrados.add(item);
+            }
+        }
+
+        // Ordenação
+        int ordenacao =
+                binding.spinnerOrdenacao.getSelectedItemPosition();
+
+        Map<Integer, String> categorias =
+                gestor.getCategoriasEmMemoria();
+
+        Collator comparador =
+                Collator.getInstance(portugal);
+
+        if (ordenacao == 0 || ordenacao == 1) {
+
+            // Categoria A-Z ou Z-A
+            filtrados.sort((a, b) -> {
+
+                String categoriaA =
+                        categorias.getOrDefault(
+                                a.getCategoriaId(),
+                                "Sem categoria"
+                        );
+
+                String categoriaB =
+                        categorias.getOrDefault(
+                                b.getCategoriaId(),
+                                "Sem categoria"
+                        );
+
+                int resultado = comparador.compare(
+                        categoriaA,
+                        categoriaB
+                );
+
+                if (ordenacao == 1) {
+                    resultado = -resultado;
+                }
+
+                if (resultado != 0) {
+                    return resultado;
+                }
+
+                // Agrupar por ID da categoria
+                resultado = Integer.compare(
+                        a.getCategoriaId(),
+                        b.getCategoriaId()
+                );
+
+                if (resultado != 0) {
+                    return resultado;
+                }
+
+                // Dentro da categoria, nome A-Z
+                return comparador.compare(
+                        a.getNome(),
+                        b.getNome()
+                );
+            });
+
+        } else if (ordenacao == 2 || ordenacao == 3) {
+
+            // Validade mais cedo ou mais tarde
+            filtrados.sort((a, b) -> {
+
+                String dataA = a.getValidade();
+                String dataB = b.getValidade();
+
+                boolean semDataA =
+                        dataA == null || dataA.isEmpty();
+
+                boolean semDataB =
+                        dataB == null || dataB.isEmpty();
+
+                // Sem validade fica sempre no fim
+                if (semDataA != semDataB) {
+                    return semDataA ? 1 : -1;
+                }
+
+                int resultado = 0;
+
+                if (!semDataA) {
+
+                    // Datas ISO: yyyy-MM-dd
+                    resultado = dataA.compareTo(dataB);
+
+                    if (ordenacao == 3) {
+                        resultado = -resultado;
+                    }
+                }
+
+                if (resultado != 0) {
+                    return resultado;
+                }
+
+                return comparador.compare(
+                        a.getNome(),
+                        b.getNome()
+                );
+            });
+
+        } else {
+
+            // Nome A-Z ou Z-A
+            filtrados.sort((a, b) -> {
+
+                if (ordenacao == 5) {
+
+                    return comparador.compare(
+                            b.getNome(),
+                            a.getNome()
+                    );
+                }
+
+                return comparador.compare(
+                        a.getNome(),
+                        b.getNome()
+                );
+            });
+        }
+
+        // Apresentar os resultados
+        if (filtrados.isEmpty()) {
 
             binding.recyclerItens.setAdapter(null);
             binding.recyclerItens.setVisibility(View.GONE);
-
             binding.txtDespensaVazia.setVisibility(View.VISIBLE);
+
             binding.txtDespensaVazia.setText(
-                    "Ainda não existem itens na despensa."
+                    todos.isEmpty()
+                            ? "Ainda não existem itens na despensa."
+                            : "Nenhum produto encontrado "
+                              + "com os filtros selecionados."
             );
 
             return;
@@ -189,9 +453,14 @@ public class DespensaFragment extends Fragment implements ItensListener {
         binding.txtDespensaVazia.setVisibility(View.GONE);
         binding.recyclerItens.setVisibility(View.VISIBLE);
 
+        boolean agruparPorCategoria =
+                ordenacao == 0 || ordenacao == 1;
+
         ItemRecyclerAdapter adapter =
                 new ItemRecyclerAdapter(
-                        itens,
+                        filtrados,
+                        categorias,
+                        agruparPorCategoria,
                         item -> {
 
                             Intent intent = new Intent(
@@ -211,4 +480,65 @@ public class DespensaFragment extends Fragment implements ItensListener {
         binding.recyclerItens.setAdapter(adapter);
     }
 
+    @Override
+    public void onRefreshListaItens(
+            ArrayList<Item> itens,
+            String nomeDespensa) {
+
+        if (!isAdded() || binding == null) {
+            return;
+        }
+
+        binding.btnAtualizarItens.setEnabled(true);
+        binding.btnAtualizarItens.setText(
+                R.string.despensa_atualizar
+        );
+
+        // Atualizar categorias e manter os filtros
+        preencherCategorias();
+
+        aplicarFiltrosOrdenacao();
+
+        Toast.makeText(
+                requireContext(),
+                "Despensa atualizada!",
+                Toast.LENGTH_SHORT
+        ).show();
+    }
+
+    @Override
+    public void onErroItens(String mensagem) {
+
+        if (!isAdded() || binding == null) {
+            return;
+        }
+
+        binding.btnAtualizarItens.setEnabled(true);
+        binding.btnAtualizarItens.setText(
+                R.string.despensa_atualizar
+        );
+
+        SingletonGestorSmartLiving gestor =
+                SingletonGestorSmartLiving.getInstance(
+                        requireContext()
+                );
+
+        if (!gestor.temDespensaCarregada()) {
+
+            binding.txtDespensaVazia.setText(mensagem);
+        }
+
+        // Manter os dados antigos se a atualização falhar
+        Toast.makeText(
+                requireContext(),
+                mensagem,
+                Toast.LENGTH_LONG
+        ).show();
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
 }
