@@ -36,12 +36,59 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/txtDescricaoFormulario"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/item_form_descricao"
             android:textColor="@color/sl_text"
             android:textSize="15sp" />
+
+        <!-- Categoria -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/item_categoria"
+            android:textColor="@color/sl_text"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spinnerCategoria"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_sl_input"
+            android:paddingHorizontal="14dp" />
+
+        <!-- Itens Existentes -->
+        <TextView
+            android:id="@+id/txtItemExistente"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Item existente"
+            android:textColor="@color/sl_text"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spinnerItemExistente"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_sl_input"
+            android:paddingHorizontal="14dp" />
+
+        <!-- Adicionar Novo -->
+        <Button
+            android:id="@+id/btnAlternarModo"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:text="Adicionar novo"
+            android:backgroundTint="@color/sl_primary"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white" />
 
         <!-- Nome -->
         <TextView
@@ -63,6 +110,23 @@
             android:singleLine="true"
             android:paddingHorizontal="14dp" />
 
+        <!-- Unidade -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/item_unidade"
+            android:textColor="@color/sl_text"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spinnerUnidade"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_sl_input"
+            android:paddingHorizontal="14dp" />
+
         <!-- Quantidade -->
         <TextView
             android:layout_width="wrap_content"
@@ -80,44 +144,6 @@
             android:background="@drawable/bg_sl_input"
             android:hint="@string/item_quantidade_hint"
             android:inputType="numberDecimal"
-            android:paddingHorizontal="14dp" />
-
-        <!-- Unidade -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/item_unidade"
-            android:textColor="@color/sl_text"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/edtUnidade"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_sl_input"
-            android:hint="@string/item_unidade_hint"
-            android:inputType="text"
-            android:singleLine="true"
-            android:paddingHorizontal="14dp" />
-
-        <!-- Categoria -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="@string/item_categoria"
-            android:textColor="@color/sl_text"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/spinnerCategoria"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_sl_input"
-            android:entries="@array/item_categorias_iniciais"
             android:paddingHorizontal="14dp" />
 
         <!-- Validade -->
@@ -139,6 +165,16 @@
             android:focusable="false"
             android:clickable="true"
             android:paddingHorizontal="14dp" />
+
+        <Button
+            android:id="@+id/btnLimparValidade"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Limpar validade"
+            android:textAllCaps="false"
+            android:textColor="@color/sl_primary"
+            style="?attr/borderlessButtonStyle" />
 
         <!-- Guardar -->
         <Button

@@ -30,6 +30,10 @@ import com.example.smartlivingmobile.utils.ItemJsonParser;
 import org.json.JSONArray;
 import java.util.ArrayList;
 import com.example.smartlivingmobile.listeners.ItemListener;
+import com.example.smartlivingmobile.listeners.CriarItemListener;
+import com.example.smartlivingmobile.listeners.AlterarItemListener;
+import com.android.volley.VolleyError;
+import com.android.volley.toolbox.StringRequest;
 
 public class SingletonGestorSmartLiving {
 
@@ -503,4 +507,437 @@ public class SingletonGestorSmartLiving {
         );
     }
 
+    private void atualizarItemEmMemoria(Item itemAtualizado) {
+
+        for (int i = 0; i < itensEmMemoria.size(); i++) {
+
+            if (itensEmMemoria.get(i).getId()
+                    == itemAtualizado.getId()) {
+
+                itensEmMemoria.set(i, itemAtualizado);
+                return;
+            }
+        }
+
+        itensEmMemoria.add(itemAtualizado);
+    }
+
+    private String obterMensagemErro(JSONObject resposta) {
+
+        JSONObject detalhes =
+                resposta.optJSONObject("detalhes");
+
+        if (detalhes != null) {
+
+            java.util.Iterator<String> campos =
+                    detalhes.keys();
+
+            while (campos.hasNext()) {
+
+                String campo = campos.next();
+
+                JSONArray mensagens =
+                        detalhes.optJSONArray(campo);
+
+                if (mensagens != null &&
+                        mensagens.length() > 0) {
+
+                    return mensagens.optString(0);
+                }
+            }
+        }
+
+        return resposta.optString(
+                "mensagem",
+                resposta.optString(
+                        "message",
+                        resposta.optString(
+                                "erro",
+                                "Não foi possível guardar o item."
+                        )
+                )
+        );
+    }
+
+    public void criarItemAPI(
+            final JSONObject dados,
+            final CriarItemListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null) {
+
+            listener.onErroCriarItem(
+                    "É necessário iniciar sessão."
+            );
+            return;
+        }
+
+        if (getUrlAPI().isEmpty()) {
+
+            listener.onErroCriarItem(
+                    "Configura primeiro o servidor."
+            );
+            return;
+        }
+
+        String url = getUrlAPI() + "/itens";
+
+        JsonObjectRequest pedido = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                dados,
+
+                resposta -> {
+
+                    String estado =
+                            resposta.optString("estado");
+
+                    boolean validadeDiferente =
+                            resposta.optBoolean(
+                                    "validadeDiferente",
+                                    false
+                            );
+
+                    String mensagem;
+
+                    if ("acumulado".equals(estado)) {
+
+                        mensagem =
+                                "Quantidade adicionada com sucesso.";
+
+                        if (validadeDiferente) {
+                            mensagem +=
+                                    " A validade original foi mantida.";
+                        }
+
+                    } else if ("criado".equals(estado)) {
+
+                        mensagem = "Item criado com sucesso.";
+
+                    } else {
+
+                        mensagem =
+                                "Pedido aceite pelo servidor.";
+                    }
+
+                    try {
+
+                        Item item =
+                                ItemJsonParser.parserJsonItem(
+                                        resposta.getJSONObject("item")
+                                );
+
+                        atualizarItemEmMemoria(item);
+
+                        listener.onItemGuardado(mensagem);
+
+                    } catch (JSONException e) {
+
+                        // O POST foi bem-sucedido.
+                        // Tentar recuperar os dados através de GET.
+                        final String mensagemSucesso = mensagem;
+
+                        getItensDespensaAPI(new ItensListener() {
+
+                            @Override
+                            public void onRefreshListaItens(
+                                    ArrayList<Item> itens,
+                                    String nomeDespensa) {
+
+                                listener.onItemGuardado(
+                                        mensagemSucesso
+                                );
+                            }
+
+                            @Override
+                            public void onErroItens(
+                                    String erroAtualizacao) {
+
+                                listener.onItemGuardado(
+                                        mensagemSucesso
+                                                + " Não foi possível atualizar "
+                                                + "a lista. Clica em Atualizar."
+                                );
+                            }
+                        });
+                    }
+                },
+
+                erro -> {
+
+                    if (erro.networkResponse == null ||
+                            erro.networkResponse.statusCode >= 500) {
+
+                        listener.onErroCriarItem(
+                                "Não foi possível confirmar a gravação. "
+                                        + "Atualiza a despensa antes de tentar "
+                                        + "novamente."
+                        );
+                        return;
+                    }
+
+                    int codigo =
+                            erro.networkResponse.statusCode;
+
+                    try {
+
+                        String corpo = new String(
+                                erro.networkResponse.data,
+                                StandardCharsets.UTF_8
+                        );
+
+                        JSONObject resposta =
+                                new JSONObject(corpo);
+
+                        if (codigo == 409 &&
+                                "duplicado".equals(
+                                        resposta.optString("estado")
+                                )) {
+
+                            Item itemExistente =
+                                    ItemJsonParser.parserJsonItem(
+                                            resposta.getJSONObject("item")
+                                    );
+
+                            listener.onItemDuplicado(
+                                    itemExistente
+                            );
+
+                            return;
+                        }
+
+                        listener.onErroCriarItem(
+                                obterMensagemErro(resposta)
+                        );
+
+                    } catch (JSONException e) {
+
+                        listener.onErroCriarItem(
+                                "Erro ao guardar item. HTTP "
+                                        + codigo
+                        );
+                    }
+                }
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(
+                        15000,
+                        0,
+                        1.0f
+                )
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    private String mensagemErroAlteracao(VolleyError erro) {
+
+        if (erro.networkResponse == null ||
+                erro.networkResponse.statusCode >= 500) {
+
+            return "Não foi possível confirmar a operação. "
+                    + "Atualiza a despensa antes de tentar novamente.";
+        }
+
+        int codigo = erro.networkResponse.statusCode;
+
+        try {
+
+            if (erro.networkResponse.data != null) {
+
+                String corpo = new String(
+                        erro.networkResponse.data,
+                        StandardCharsets.UTF_8
+                );
+
+                JSONObject resposta = new JSONObject(corpo);
+
+                return obterMensagemErro(resposta);
+            }
+
+        } catch (JSONException ignored) {
+        }
+
+        return "Não foi possível concluir a operação. HTTP "
+                + codigo;
+    }
+
+    public void editarItemAPI(
+            int itemId,
+            final JSONObject dados,
+            final AlterarItemListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null) {
+
+            listener.onErroAlterarItem(
+                    "É necessário iniciar sessão."
+            );
+            return;
+        }
+
+        if (getUrlAPI().isEmpty() || itemId <= 0) {
+
+            listener.onErroAlterarItem(
+                    "Servidor ou item inválido."
+            );
+            return;
+        }
+
+        String url = getUrlAPI() + "/itens/" + itemId;
+
+        JsonObjectRequest pedido = new JsonObjectRequest(
+                Request.Method.PUT,
+                url,
+                dados,
+
+                resposta -> {
+
+                    try {
+
+                        Item item =
+                                ItemJsonParser.parserJsonItem(
+                                        resposta
+                                );
+
+                        atualizarItemEmMemoria(item);
+
+                        listener.onItemAlterado(
+                                "Item atualizado com sucesso."
+                        );
+
+                    } catch (JSONException e) {
+
+                        // O PUT foi aceite pelo servidor.
+                        // Recuperar os dados através de GET.
+                        getItensDespensaAPI(new ItensListener() {
+
+                            @Override
+                            public void onRefreshListaItens(
+                                    ArrayList<Item> itens,
+                                    String nomeDespensa) {
+
+                                listener.onItemAlterado(
+                                        "Item atualizado com sucesso."
+                                );
+                            }
+
+                            @Override
+                            public void onErroItens(String mensagem) {
+
+                                listener.onItemAlterado(
+                                        "Item atualizado, mas não foi "
+                                                + "possível atualizar a lista. "
+                                                + "Clica em Atualizar na despensa."
+                                );
+                            }
+                        });
+                    }
+                },
+
+                erro -> listener.onErroAlterarItem(
+                        mensagemErroAlteracao(erro)
+                )
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(
+                        15000,
+                        0,
+                        1.0f
+                )
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    private void removerItemEmMemoria(int itemId) {
+
+        for (int i = 0; i < itensEmMemoria.size(); i++) {
+
+            if (itensEmMemoria.get(i).getId() == itemId) {
+
+                itensEmMemoria.remove(i);
+
+                return;
+            }
+        }
+    }
+
+    public void eliminarItemAPI(
+            int itemId,
+            final AlterarItemListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null) {
+
+            listener.onErroAlterarItem(
+                    "É necessário iniciar sessão."
+            );
+            return;
+        }
+
+        if (getUrlAPI().isEmpty() || itemId <= 0) {
+
+            listener.onErroAlterarItem(
+                    "Servidor ou item inválido."
+            );
+            return;
+        }
+
+        String url = getUrlAPI() + "/itens/" + itemId;
+
+        StringRequest pedido = new StringRequest(
+                Request.Method.DELETE,
+                url,
+
+                resposta -> {
+
+                    removerItemEmMemoria(itemId);
+
+                    listener.onItemAlterado(
+                            "Item eliminado com sucesso."
+                    );
+                },
+
+                erro -> listener.onErroAlterarItem(
+                        mensagemErroAlteracao(erro)
+                )
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(
+                        15000,
+                        0,
+                        1.0f
+                )
+        );
+
+        volleyQueue.add(pedido);
+    }
 }

@@ -541,4 +541,16 @@ public class DespensaFragment extends Fragment
         super.onDestroyView();
         binding = null;
     }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        if (binding != null) {
+
+            preencherCategorias();
+
+            aplicarFiltrosOrdenacao();
+        }
+    }
 }
