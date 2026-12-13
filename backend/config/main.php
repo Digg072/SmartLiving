@@ -40,7 +40,7 @@ return [
                 'matchCallback' => static function ($rule, $action): bool {
                     return in_array(
                         $action->controller->uniqueId,
-                        ['api/itens', 'api/agregados','api/utilizadores', 'api/despensas',],
+                        ['api/itens', 'api/agregados','api/utilizadores', 'api/despensas','api/movimentos',],
                         true
                     );
                 },
@@ -103,6 +103,15 @@ return [
                     'extraPatterns' => [
                         'GET ativa' => 'ativa',
                         'GET {id}/itens' => 'itens',
+                    ],
+                ],
+                [
+                    'class' => \yii\rest\UrlRule::class,
+                    'controller' => 'api/movimentos',
+                    'pluralize' => false,
+                    'patterns' => [],
+                    'extraPatterns' => [
+                        'GET recentes' => 'recentes',
                     ],
                 ],
             ],

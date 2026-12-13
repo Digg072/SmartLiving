@@ -14,10 +14,18 @@ import android.view.View;
 import androidx.fragment.app.Fragment;
 import com.example.smartlivingmobile.fragments.DespensaFragment;
 import com.example.smartlivingmobile.fragments.AgregadoFragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import com.example.smartlivingmobile.adaptadores.MovimentoRecyclerAdapter;
+import com.example.smartlivingmobile.listeners.MovimentosListener;
+import com.example.smartlivingmobile.modelo.Movimento;
+import com.example.smartlivingmobile.modelo.SingletonGestorSmartLiving;
+import java.util.ArrayList;
 
-public class HomeActivity extends AppCompatActivity {
+public class HomeActivity extends AppCompatActivity
+        implements MovimentosListener {
 
     private ActivityHomeBinding binding;
+    private boolean aCarregarMovimentos = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,6 +38,10 @@ public class HomeActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
+        binding.recyclerMovimentos.setLayoutManager(
+                new LinearLayoutManager(this)
+        );
 
         // Acesso ao Perfil
         binding.btnPerfil.setOnClickListener(v -> {
@@ -48,8 +60,17 @@ public class HomeActivity extends AppCompatActivity {
             int id = item.getItemId();
 
             if (id == R.id.navInicio) {
-                binding.layoutInicio.setVisibility(View.VISIBLE);
-                binding.fragmentContainer.setVisibility(View.GONE);
+
+                binding.layoutInicio.setVisibility(
+                        View.VISIBLE
+                );
+
+                binding.fragmentContainer.setVisibility(
+                        View.GONE
+                );
+
+                carregarMovimentos();
+
                 return true;
             }
 
@@ -77,5 +98,106 @@ public class HomeActivity extends AppCompatActivity {
                 .setReorderingAllowed(true)
                 .replace(R.id.fragmentContainer, fragment)
                 .commit();
+    }
+
+    private void carregarMovimentos() {
+
+        if (aCarregarMovimentos) {
+            return;
+        }
+
+        aCarregarMovimentos = true;
+
+        binding.recyclerMovimentos.setVisibility(
+                View.GONE
+        );
+
+        binding.txtHistoricoVazio.setVisibility(
+                View.VISIBLE
+        );
+
+        binding.txtHistoricoVazio.setText(
+                "A carregar histórico..."
+        );
+
+        SingletonGestorSmartLiving
+                .getInstance(this)
+                .getMovimentosAPI(this);
+    }
+
+    @Override
+    public void onRefreshListaMovimentos(
+            ArrayList<Movimento> movimentos) {
+
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+
+        aCarregarMovimentos = false;
+
+        if (movimentos.isEmpty()) {
+
+            binding.recyclerMovimentos.setAdapter(null);
+
+            binding.recyclerMovimentos.setVisibility(
+                    View.GONE
+            );
+
+            binding.txtHistoricoVazio.setVisibility(
+                    View.VISIBLE
+            );
+
+            binding.txtHistoricoVazio.setText(
+                    "Ainda não existem movimentos de stock."
+            );
+
+            return;
+        }
+
+        binding.txtHistoricoVazio.setVisibility(
+                View.GONE
+        );
+
+        binding.recyclerMovimentos.setVisibility(
+                View.VISIBLE
+        );
+
+        MovimentoRecyclerAdapter adapter =
+                new MovimentoRecyclerAdapter(movimentos);
+
+        binding.recyclerMovimentos.setAdapter(adapter);
+    }
+
+    @Override
+    public void onErroMovimentos(String mensagem) {
+
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+
+        aCarregarMovimentos = false;
+
+        binding.recyclerMovimentos.setVisibility(
+                View.GONE
+        );
+
+        binding.txtHistoricoVazio.setVisibility(
+                View.VISIBLE
+        );
+
+        binding.txtHistoricoVazio.setText(mensagem);
+    }
+
+    @Override
+    protected void onResume() {
+
+        super.onResume();
+
+        if (binding != null &&
+                binding.layoutInicio.getVisibility()
+                        == View.VISIBLE) {
+
+            carregarMovimentos();
+        }
     }
 }

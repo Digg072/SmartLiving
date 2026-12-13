@@ -34,6 +34,8 @@ import com.example.smartlivingmobile.listeners.CriarItemListener;
 import com.example.smartlivingmobile.listeners.AlterarItemListener;
 import com.android.volley.VolleyError;
 import com.android.volley.toolbox.StringRequest;
+import com.example.smartlivingmobile.listeners.MovimentosListener;
+import com.example.smartlivingmobile.utils.MovimentoJsonParser;
 
 public class SingletonGestorSmartLiving {
 
@@ -924,6 +926,92 @@ public class SingletonGestorSmartLiving {
         ) {
             @Override
             public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(
+                        15000,
+                        0,
+                        1.0f
+                )
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    public void getMovimentosAPI(
+            final MovimentosListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null) {
+
+            listener.onErroMovimentos(
+                    "É necessário iniciar sessão."
+            );
+
+            return;
+        }
+
+        if (getUrlAPI().isEmpty()) {
+
+            listener.onErroMovimentos(
+                    "Configura primeiro o servidor."
+            );
+
+            return;
+        }
+
+        String url = getUrlAPI()
+                + "/movimentos/recentes?limite=5";
+
+        JsonArrayRequest pedido = new JsonArrayRequest(
+                Request.Method.GET,
+                url,
+                null,
+
+                resposta -> {
+
+                    try {
+
+                        ArrayList<Movimento> movimentos =
+                                MovimentoJsonParser
+                                        .parserJsonMovimentos(
+                                                resposta
+                                        );
+
+                        listener.onRefreshListaMovimentos(
+                                movimentos
+                        );
+
+                    } catch (JSONException e) {
+
+                        listener.onErroMovimentos(
+                                "Erro ao interpretar os movimentos."
+                        );
+                    }
+                },
+
+                erro -> {
+
+                    int codigo =
+                            erro.networkResponse != null
+                                    ? erro.networkResponse.statusCode
+                                    : -1;
+
+                    listener.onErroMovimentos(
+                            "Erro ao consultar histórico. HTTP "
+                                    + codigo
+                    );
+                }
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+
                 return headersAutenticacao();
             }
         };
