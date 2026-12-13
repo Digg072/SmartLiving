@@ -36,6 +36,9 @@ import com.android.volley.VolleyError;
 import com.android.volley.toolbox.StringRequest;
 import com.example.smartlivingmobile.listeners.MovimentosListener;
 import com.example.smartlivingmobile.utils.MovimentoJsonParser;
+import com.example.smartlivingmobile.listeners.AgregadoListener;
+import com.example.smartlivingmobile.listeners.AlterarAgregadoListener;
+import com.example.smartlivingmobile.utils.AgregadoJsonParser;
 
 public class SingletonGestorSmartLiving {
 
@@ -51,6 +54,7 @@ public class SingletonGestorSmartLiving {
     private final Context appContext;
     private String usernameAutenticado;
     private String passwordAutenticada;
+    private int utilizadorId = -1;
 
     // Dados da despensa guardados durante a sessão
     private final ArrayList<Item> itensEmMemoria = new ArrayList<>();
@@ -143,6 +147,8 @@ public class SingletonGestorSmartLiving {
 
                         JSONObject utilizador =
                                 resposta.getJSONObject(0);
+
+                        utilizadorId = utilizador.getInt("id");
 
                         // Guardar credenciais em memória
                         usernameAutenticado = username;
@@ -301,6 +307,7 @@ public class SingletonGestorSmartLiving {
         );
 
         pedidoDespensa.setShouldCache(false);
+        pedidoDespensa.setTag("despensa");
         volleyQueue.add(pedidoDespensa);
     }
 
@@ -395,6 +402,7 @@ public class SingletonGestorSmartLiving {
         );
 
         pedidoItens.setShouldCache(false);
+        pedidoItens.setTag("despensa");
         volleyQueue.add(pedidoItens);
     }
 
@@ -1012,6 +1020,292 @@ public class SingletonGestorSmartLiving {
             @Override
             public Map<String, String> getHeaders() {
 
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(
+                        15000,
+                        0,
+                        1.0f
+                )
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    public int getUtilizadorId() {
+        return utilizadorId;
+    }
+
+    public void getAgregadoAPI(
+            final AgregadoListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null) {
+
+            listener.onErroAgregado(
+                    "É necessário iniciar sessão."
+            );
+            return;
+        }
+
+        if (getUrlAPI().isEmpty()) {
+
+            listener.onErroAgregado(
+                    "Configura primeiro o servidor."
+            );
+            return;
+        }
+
+        String url = getUrlAPI() + "/agregados";
+
+        JsonArrayRequest pedido = new JsonArrayRequest(
+                Request.Method.GET,
+                url,
+                null,
+
+                resposta -> {
+
+                    try {
+
+                        if (resposta.length() == 0) {
+
+                            listener.onAgregadoCarregado(null);
+                            return;
+                        }
+
+                        Agregado agregado =
+                                AgregadoJsonParser
+                                        .parserJsonAgregado(
+                                                resposta.getJSONObject(0)
+                                        );
+
+                        listener.onAgregadoCarregado(agregado);
+
+                    } catch (JSONException e) {
+
+                        listener.onErroAgregado(
+                                "Erro ao interpretar o agregado."
+                        );
+                    }
+                },
+
+                erro -> listener.onErroAgregado(
+                        mensagemErroAlteracao(erro)
+                )
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(
+                        15000,
+                        0,
+                        1.0f
+                )
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    private void limparDespensaEmMemoria() {
+
+        volleyQueue.cancelAll("despensa");
+
+        itensEmMemoria.clear();
+
+        categoriasEmMemoria.clear();
+
+        nomeDespensaEmMemoria = "";
+
+        despensaCarregada = false;
+    }
+
+    private void atualizarDespensaAposAgregado(
+            String mensagemSucesso,
+            AlterarAgregadoListener listener) {
+
+        limparDespensaEmMemoria();
+
+        getItensDespensaAPI(new ItensListener() {
+
+            @Override
+            public void onRefreshListaItens(
+                    ArrayList<Item> itens,
+                    String nomeDespensa) {
+
+                listener.onAgregadoAlterado(
+                        mensagemSucesso
+                );
+            }
+
+            @Override
+            public void onErroItens(String mensagem) {
+
+                listener.onAgregadoAlterado(
+                        mensagemSucesso
+                                + " Não foi possível carregar "
+                                + "a despensa. Clica em Atualizar."
+                );
+            }
+        });
+    }
+
+    public void guardarAgregadoAPI(
+            int agregadoId,
+            String nome,
+            final AlterarAgregadoListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null ||
+                getUrlAPI().isEmpty()) {
+
+            listener.onErroAlterarAgregado(
+                    "Sessão ou servidor inválido."
+            );
+            return;
+        }
+
+        boolean emEdicao = agregadoId > 0;
+
+        String url = getUrlAPI() + "/agregados";
+
+        if (emEdicao) {
+            url += "/" + agregadoId;
+        }
+
+        JSONObject dados = new JSONObject();
+
+        try {
+
+            dados.put("nome", nome);
+
+        } catch (JSONException e) {
+
+            listener.onErroAlterarAgregado(
+                    "Erro ao preparar os dados."
+            );
+            return;
+        }
+
+        JsonObjectRequest pedido = new JsonObjectRequest(
+
+                emEdicao
+                        ? Request.Method.PUT
+                        : Request.Method.POST,
+
+                url,
+                dados,
+
+                resposta -> {
+
+                    String mensagem = emEdicao
+                            ? "Agregado atualizado com sucesso."
+                            : "Agregado criado com sucesso.";
+
+                    if (emEdicao) {
+
+                        listener.onAgregadoAlterado(mensagem);
+
+                    } else {
+
+                        atualizarDespensaAposAgregado(
+                                mensagem,
+                                listener
+                        );
+                    }
+                },
+
+                erro -> {
+
+                    if (erro.networkResponse == null ||
+                            erro.networkResponse.statusCode >= 500) {
+
+                        limparDespensaEmMemoria();
+                    }
+
+                    listener.onErroAlterarAgregado(
+                            mensagemErroAlteracao(erro)
+                    );
+                }
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(
+                        15000,
+                        0,
+                        1.0f
+                )
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    public void eliminarAgregadoAPI(
+            int agregadoId,
+            final AlterarAgregadoListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null ||
+                getUrlAPI().isEmpty() ||
+                agregadoId <= 0) {
+
+            listener.onErroAlterarAgregado(
+                    "Servidor ou agregado inválido."
+            );
+            return;
+        }
+
+        String url = getUrlAPI()
+                + "/agregados/"
+                + agregadoId;
+
+        StringRequest pedido = new StringRequest(
+                Request.Method.DELETE,
+                url,
+
+                resposta -> {
+
+                    atualizarDespensaAposAgregado(
+                            "Agregado eliminado com sucesso.",
+                            listener
+                    );
+                },
+
+                erro -> {
+
+                    if (erro.networkResponse == null ||
+                            erro.networkResponse.statusCode >= 500) {
+
+                        limparDespensaEmMemoria();
+                    }
+
+                    listener.onErroAlterarAgregado(
+                            mensagemErroAlteracao(erro)
+                    );
+                }
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
                 return headersAutenticacao();
             }
         };

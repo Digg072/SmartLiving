@@ -287,6 +287,10 @@ public class DespensaFragment extends Fragment
             return;
         }
 
+        binding.btnAdicionarItem.setEnabled(
+                gestor.temDespensaCarregada()
+        );
+
         ArrayList<Item> todos =
                 gestor.getItensEmMemoria();
 
