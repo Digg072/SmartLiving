@@ -12,6 +12,9 @@ use yii\web\BadRequestHttpException;
 use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
+use common\models\MembroAgregado;
+use common\models\UserProfile;
+use frontend\models\AdicionarMembroForm;
 
 class AgregadosController extends ActiveController
 {
@@ -61,6 +64,26 @@ class AgregadosController extends ActiveController
                     'allow' => true,
                     'actions' => ['delete'],
                     'roles' => ['eliminarAgregado'],
+                ],
+                [
+                    'allow' => true,
+                    'actions' => ['membros'],
+                    'roles' => ['consultarAgregado'],
+                ],
+                [
+                    'allow' => true,
+                    'actions' => ['adicionar-membro'],
+                    'roles' => ['adicionarMembroAgregado'],
+                ],
+                [
+                    'allow' => true,
+                    'actions' => ['remover-membro'],
+                    'roles' => ['removerMembroAgregado'],
+                ],
+                [
+                    'allow' => true,
+                    'actions' => ['sair'],
+                    'roles' => ['sairAgregado'],
                 ],
             ],
         ];
@@ -224,5 +247,144 @@ class AgregadosController extends ActiveController
                 'Apenas o gestor pode efetuar esta operação.'
             );
         }
+    }
+
+    protected function verbs()
+    {
+        return array_merge(parent::verbs(), [
+            'membros' => ['GET'],
+            'adicionar-membro' => ['POST'],
+            'remover-membro' => ['DELETE'],
+            'sair' => ['POST'],
+        ]);
+    }
+
+    public function actionMembros($id)
+    {
+        $agregado = $this->obterAgregado($id);
+
+        $membros = User::find()
+            ->alias('u')
+            ->select([
+                'user_id' => 'u.id',
+                'u.username',
+                'nome' => new \yii\db\Expression(
+                    'COALESCE(p.nome, u.username)'
+                ),
+            ])
+            ->innerJoin(
+                ['m' => MembroAgregado::tableName()],
+                'm.utilizador_id = u.id'
+            )
+            ->leftJoin(
+                ['p' => UserProfile::tableName()],
+                'p.user_id = u.id'
+            )
+            ->where([
+                'm.agregado_id' => $agregado->id,
+            ])
+            ->orderBy([
+                'u.username' => SORT_ASC,
+            ])
+            ->asArray()
+            ->all();
+
+        foreach ($membros as &$membro) {
+
+            $membro['papel'] =
+                (int) $membro['user_id'] ===
+                (int) $agregado->gestor_id
+                    ? 'gestor'
+                    : 'membro';
+        }
+
+        unset($membro);
+
+        return $membros;
+    }
+
+    public function actionAdicionarMembro($id)
+    {
+        $agregado = $this->obterAgregado($id);
+
+        $this->verificarGestor($agregado);
+
+        $dados = Yii::$app->request->getBodyParams();
+
+        if (!is_string($dados['username'] ?? null)) {
+
+            throw new BadRequestHttpException(
+                'Nome de utilizador inválido.'
+            );
+        }
+
+        $model = new AdicionarMembroForm();
+
+        $model->username = $dados['username'];
+
+        if (!$model->adicionar((int) $agregado->id)) {
+
+            Yii::$app->response->setStatusCode(422);
+
+            return [
+                'erro' => 'Não foi possível adicionar o membro.',
+                'detalhes' => $model->getErrors(),
+            ];
+        }
+
+        $utilizador = User::find()
+            ->where(['username' => $model->username])
+            ->one();
+
+        Yii::$app->response->setStatusCode(201);
+
+        return [
+            'agregado_id' => (int) $agregado->id,
+            'user_id' => (int) $utilizador->id,
+            'username' => $utilizador->username,
+        ];
+    }
+
+    public function actionRemoverMembro($id, $userId)
+    {
+        $agregado = $this->obterAgregado($id);
+
+        $this->verificarGestor($agregado);
+
+        if (!$agregado->retirarMembro((int) $userId)) {
+
+            throw new ConflictHttpException(
+                'Não foi possível remover este membro.'
+            );
+        }
+
+        Yii::$app->response->setStatusCode(204);
+
+        return null;
+    }
+
+    public function actionSair($id)
+    {
+        $agregado = $this->obterAgregado($id);
+
+        $utilizadorId = (int) Yii::$app->user->id;
+
+        if ((int) $agregado->gestor_id === $utilizadorId) {
+
+            throw new ForbiddenHttpException(
+                'O gestor não pode sair do agregado.'
+            );
+        }
+
+        if (!$agregado->retirarMembro($utilizadorId)) {
+
+            throw new ConflictHttpException(
+                'Não foi possível sair do agregado.'
+            );
+        }
+
+        Yii::$app->response->setStatusCode(204);
+
+        return null;
     }
 }
