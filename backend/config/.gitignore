@@ -2,3 +2,9 @@ codeception-local.php
 main-local.php
 params-local.php
 test-local.php
+/android/.gradle/
+/android/.idea/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/.kotlin/

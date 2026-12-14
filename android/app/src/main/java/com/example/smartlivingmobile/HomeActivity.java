@@ -200,4 +200,18 @@ public class HomeActivity extends AppCompatActivity
             carregarMovimentos();
         }
     }
+
+    public void setNavegacaoAtiva(boolean ativa) {
+
+        for (int i = 0;
+             i < binding.bottomNavigation.getMenu().size();
+             i++) {
+
+            binding.bottomNavigation.getMenu()
+                    .getItem(i)
+                    .setEnabled(ativa);
+        }
+
+        binding.btnPerfil.setEnabled(ativa);
+    }
 }

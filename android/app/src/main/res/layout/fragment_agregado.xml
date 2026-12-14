@@ -144,6 +144,17 @@
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
+            <Button
+                android:id="@+id/btnAdicionarMembro"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:backgroundTint="@color/sl_primary"
+                android:text="+ Adicionar membro"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:visibility="gone" />
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/recyclerMembros"
                 android:layout_width="match_parent"
@@ -161,6 +172,17 @@
                 android:text="@string/agregado_membros_pendente"
                 android:textColor="@color/sl_text"
                 android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnSairAgregado"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="28dp"
+                android:backgroundTint="@android:color/holo_red_dark"
+                android:text="Sair do agregado"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:visibility="gone" />
 
         </LinearLayout>
     </ScrollView>

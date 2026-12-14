@@ -39,6 +39,8 @@ import com.example.smartlivingmobile.utils.MovimentoJsonParser;
 import com.example.smartlivingmobile.listeners.AgregadoListener;
 import com.example.smartlivingmobile.listeners.AlterarAgregadoListener;
 import com.example.smartlivingmobile.utils.AgregadoJsonParser;
+import com.example.smartlivingmobile.listeners.MembrosListener;
+import com.example.smartlivingmobile.utils.MembroJsonParser;
 
 public class SingletonGestorSmartLiving {
 
@@ -1321,5 +1323,243 @@ public class SingletonGestorSmartLiving {
         );
 
         volleyQueue.add(pedido);
+    }
+
+    public void getMembrosAPI(
+            int agregadoId,
+            final MembrosListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null ||
+                getUrlAPI().isEmpty() ||
+                agregadoId <= 0) {
+
+            listener.onErroMembros(
+                    "Sessão ou agregado inválido."
+            );
+            return;
+        }
+
+        String url = getUrlAPI()
+                + "/agregados/"
+                + agregadoId
+                + "/membros";
+
+        JsonArrayRequest pedido = new JsonArrayRequest(
+                Request.Method.GET,
+                url,
+                null,
+
+                resposta -> {
+
+                    try {
+
+                        ArrayList<Membro> membros =
+                                MembroJsonParser
+                                        .parserJsonMembros(resposta);
+
+                        listener.onRefreshListaMembros(membros);
+
+                    } catch (JSONException e) {
+
+                        listener.onErroMembros(
+                                "Erro ao interpretar os membros."
+                        );
+                    }
+                },
+
+                erro -> listener.onErroMembros(
+                        mensagemErroAlteracao(erro)
+                )
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(15000, 0, 1.0f)
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    public void adicionarMembroAPI(
+            int agregadoId,
+            String username,
+            final AlterarAgregadoListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null ||
+                getUrlAPI().isEmpty() ||
+                agregadoId <= 0) {
+
+            listener.onErroAlterarAgregado(
+                    "Sessão ou agregado inválido."
+            );
+            return;
+        }
+
+        String url = getUrlAPI()
+                + "/agregados/"
+                + agregadoId
+                + "/membros";
+
+        JSONObject dados = new JSONObject();
+
+        try {
+
+            dados.put("username", username);
+
+        } catch (JSONException e) {
+
+            listener.onErroAlterarAgregado(
+                    "Erro ao preparar os dados."
+            );
+            return;
+        }
+
+        JsonObjectRequest pedido = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                dados,
+
+                resposta -> listener.onAgregadoAlterado(
+                        "Membro adicionado com sucesso."
+                ),
+
+                erro -> listener.onErroAlterarAgregado(
+                        mensagemErroAlteracao(erro)
+                )
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(15000, 0, 1.0f)
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    private void retirarMembroAPI(
+            int agregadoId,
+            int userId,
+            boolean sair,
+            final AlterarAgregadoListener listener) {
+
+        if (usernameAutenticado == null ||
+                passwordAutenticada == null ||
+                getUrlAPI().isEmpty() ||
+                agregadoId <= 0 ||
+                (!sair && userId <= 0)) {
+
+            listener.onErroAlterarAgregado(
+                    "Sessão ou agregado inválido."
+            );
+            return;
+        }
+
+        String url = getUrlAPI()
+                + "/agregados/"
+                + agregadoId;
+
+        if (sair) {
+
+            url += "/sair";
+
+        } else {
+
+            url += "/membros/" + userId;
+        }
+
+        StringRequest pedido = new StringRequest(
+
+                sair
+                        ? Request.Method.POST
+                        : Request.Method.DELETE,
+
+                url,
+
+                resposta -> {
+
+                    if (sair) {
+
+                        atualizarDespensaAposAgregado(
+                                "Saíste do agregado familiar.",
+                                listener
+                        );
+
+                    } else {
+
+                        listener.onAgregadoAlterado(
+                                "Membro removido com sucesso."
+                        );
+                    }
+                },
+
+                erro -> {
+
+                    if (sair &&
+                            (erro.networkResponse == null ||
+                                    erro.networkResponse.statusCode >= 500)) {
+
+                        limparDespensaEmMemoria();
+                    }
+
+                    listener.onErroAlterarAgregado(
+                            mensagemErroAlteracao(erro)
+                    );
+                }
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(15000, 0, 1.0f)
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    public void removerMembroAPI(
+            int agregadoId,
+            int userId,
+            AlterarAgregadoListener listener) {
+
+        retirarMembroAPI(
+                agregadoId,
+                userId,
+                false,
+                listener
+        );
+    }
+
+    public void sairAgregadoAPI(
+            int agregadoId,
+            AlterarAgregadoListener listener) {
+
+        retirarMembroAPI(
+                agregadoId,
+                getUtilizadorId(),
+                true,
+                listener
+        );
     }
 }

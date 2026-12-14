@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.smartlivingmobile.AgregadoFormActivity;
 import com.example.smartlivingmobile.R;
+import com.example.smartlivingmobile.adaptadores.MembroRecyclerAdapter;
 import com.example.smartlivingmobile.databinding.FragmentAgregadoBinding;
 import android.widget.Toast;
 
@@ -23,15 +24,25 @@ import com.example.smartlivingmobile.listeners.AlterarAgregadoListener;
 import com.example.smartlivingmobile.modelo.Agregado;
 import com.example.smartlivingmobile.modelo.SingletonGestorSmartLiving;
 
+import com.example.smartlivingmobile.listeners.MembrosListener;
+import com.example.smartlivingmobile.modelo.Membro;
+
+import java.util.ArrayList;
+import com.example.smartlivingmobile.HomeActivity;
+import android.widget.EditText;
+
 public class AgregadoFragment extends Fragment
-        implements AgregadoListener, AlterarAgregadoListener {
+        implements AgregadoListener,
+        AlterarAgregadoListener,
+        MembrosListener {
 
     private FragmentAgregadoBinding binding;
     private Agregado agregadoAtual;
 
     private boolean aCarregar = false;
 
-    private boolean aEliminar = false;
+    private boolean aAlterar = false;
+    private boolean aCarregarMembros = false;
 
     public AgregadoFragment() {
         // Construtor vazio obrigatório
@@ -103,6 +114,14 @@ public class AgregadoFragment extends Fragment
         );
 
         binding.btnCriarAgregado.setEnabled(false);
+
+        binding.btnAdicionarMembro.setOnClickListener(
+                v -> mostrarFormularioMembro()
+        );
+
+        binding.btnSairAgregado.setOnClickListener(
+                v -> confirmarSaida()
+        );
     }
 
     private boolean eGestor() {
@@ -124,12 +143,22 @@ public class AgregadoFragment extends Fragment
 
         if (binding == null ||
                 aCarregar ||
-                aEliminar) {
+                aCarregarMembros ||
+                aAlterar) {
 
             return;
         }
 
         aCarregar = true;
+
+        binding.btnAdicionarMembro.setVisibility(View.GONE);
+        binding.btnSairAgregado.setVisibility(View.GONE);
+        binding.recyclerMembros.setVisibility(View.GONE);
+        binding.recyclerMembros.setAdapter(null);
+        binding.txtMembrosVazio.setVisibility(View.VISIBLE);
+        binding.txtMembrosVazio.setText(
+                "A carregar membros..."
+        );
 
         binding.btnCriarAgregado.setEnabled(false);
 
@@ -219,16 +248,14 @@ public class AgregadoFragment extends Fragment
                 gestor ? View.VISIBLE : View.GONE
         );
 
-        binding.txtMembrosVazio.setText(
-                "Consulta dos membros por implementar."
-        );
+        carregarMembros();
     }
 
     private void confirmarEliminacao() {
 
         if (agregadoAtual == null ||
                 !eGestor() ||
-                aEliminar) {
+                aAlterar) {
 
             return;
         }
@@ -265,12 +292,12 @@ public class AgregadoFragment extends Fragment
 
         if (agregadoAtual == null ||
                 !eGestor() ||
-                aEliminar) {
+                aAlterar) {
 
             return;
         }
 
-        aEliminar = true;
+        iniciarAlteracao();
 
         binding.btnEditarAgregado.setEnabled(false);
 
@@ -291,6 +318,13 @@ public class AgregadoFragment extends Fragment
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+
+        if (aAlterar && isAdded()) {
+
+            ((HomeActivity) requireActivity())
+                    .setNavegacaoAtiva(true);
+        }
+
         binding = null;
     }
 
@@ -334,12 +368,16 @@ public class AgregadoFragment extends Fragment
         );
 
         binding.txtEstadoAgregado.setText(mensagem);
+
+        binding.txtMembrosVazio.setText(
+                "Não foi possível consultar os membros."
+        );
     }
 
     @Override
     public void onAgregadoAlterado(String mensagem) {
 
-        aEliminar = false;
+        terminarAlteracao();
 
         if (!isAdded() || binding == null) {
             return;
@@ -361,7 +399,7 @@ public class AgregadoFragment extends Fragment
     @Override
     public void onErroAlterarAgregado(String mensagem) {
 
-        aEliminar = false;
+        terminarAlteracao();
 
         if (!isAdded() || binding == null) {
             return;
@@ -380,9 +418,364 @@ public class AgregadoFragment extends Fragment
         carregarAgregado();
     }
 
+    private void carregarMembros() {
+
+        if (binding == null ||
+                agregadoAtual == null ||
+                aCarregarMembros ||
+                aAlterar) {
+
+            return;
+        }
+
+        aCarregarMembros = true;
+
+        binding.btnEditarAgregado.setEnabled(false);
+
+        binding.btnEliminarAgregado.setEnabled(false);
+
+        binding.txtMembrosVazio.setVisibility(View.VISIBLE);
+
+        binding.txtMembrosVazio.setText(
+                "A carregar membros..."
+        );
+
+        SingletonGestorSmartLiving
+                .getInstance(requireContext())
+                .getMembrosAPI(
+                        agregadoAtual.getId(),
+                        this
+                );
+    }
+
+    private void atualizarAcoesMembros() {
+
+        boolean temAgregado = agregadoAtual != null;
+
+        boolean gestor = temAgregado && eGestor();
+
+        binding.btnAdicionarMembro.setVisibility(
+                gestor ? View.VISIBLE : View.GONE
+        );
+
+        binding.btnSairAgregado.setVisibility(
+                temAgregado && !gestor
+                        ? View.VISIBLE
+                        : View.GONE
+        );
+
+        binding.btnAdicionarMembro.setEnabled(!aAlterar);
+
+        binding.btnSairAgregado.setEnabled(!aAlterar);
+
+        binding.btnEditarAgregado.setEnabled(!aAlterar);
+
+        binding.btnEliminarAgregado.setEnabled(!aAlterar);
+    }
+
+    private void iniciarAlteracao() {
+
+        aAlterar = true;
+
+        binding.btnAdicionarMembro.setEnabled(false);
+
+        binding.btnSairAgregado.setEnabled(false);
+
+        binding.btnEditarAgregado.setEnabled(false);
+
+        binding.btnEliminarAgregado.setEnabled(false);
+
+        binding.recyclerMembros.setVisibility(View.GONE);
+
+        binding.txtMembrosVazio.setVisibility(View.VISIBLE);
+
+        binding.txtMembrosVazio.setText(
+                "A processar..."
+        );
+
+        ((HomeActivity) requireActivity())
+                .setNavegacaoAtiva(false);
+    }
+
+    private void terminarAlteracao() {
+
+        aAlterar = false;
+
+        if (isAdded()) {
+
+            ((HomeActivity) requireActivity())
+                    .setNavegacaoAtiva(true);
+        }
+    }
+
+    private void mostrarFormularioMembro() {
+
+        if (agregadoAtual == null ||
+                !eGestor() ||
+                aAlterar ||
+                aCarregarMembros) {
+
+            return;
+        }
+
+        EditText edtUsername =
+                new EditText(requireContext());
+
+        edtUsername.setHint("Nome de utilizador");
+
+        edtUsername.setSingleLine(true);
+
+        AlertDialog dialog = new AlertDialog.Builder(
+                requireContext())
+
+                .setTitle("Adicionar membro")
+
+                .setMessage(
+                        "Introduz o nome de utilizador "
+                                + "da pessoa que pretendes adicionar."
+                )
+
+                .setView(edtUsername)
+
+                .setPositiveButton("Adicionar", null)
+
+                .setNegativeButton("Cancelar", null)
+
+                .create();
+
+        dialog.show();
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+
+                    String username = edtUsername.getText()
+                            .toString()
+                            .trim();
+
+                    if (username.isEmpty()) {
+
+                        edtUsername.setError(
+                                "Introduz o nome de utilizador."
+                        );
+
+                        return;
+                    }
+
+                    if (username.length() > 255) {
+
+                        edtUsername.setError(
+                                "Nome de utilizador demasiado longo."
+                        );
+
+                        return;
+                    }
+
+                    dialog.dismiss();
+
+                    adicionarMembro(username);
+                });
+    }
+
+    private void adicionarMembro(String username) {
+
+        if (agregadoAtual == null ||
+                !eGestor() ||
+                aAlterar ||
+                aCarregarMembros) {
+
+            return;
+        }
+
+        iniciarAlteracao();
+
+        SingletonGestorSmartLiving
+                .getInstance(requireContext())
+                .adicionarMembroAPI(
+                        agregadoAtual.getId(),
+                        username,
+                        this
+                );
+    }
+
+    private void confirmarRemocao(Membro membro) {
+
+        if (agregadoAtual == null ||
+                !eGestor() ||
+                membro.eGestor() ||
+                aAlterar ||
+                aCarregarMembros) {
+
+            return;
+        }
+
+        new AlertDialog.Builder(requireContext())
+
+                .setTitle("Remover membro")
+
+                .setMessage(
+                        "Tens a certeza de que pretendes remover "
+                                + membro.getUsername()
+                                + " do agregado familiar?"
+                                + "\n\nO utilizador voltará a ter acesso "
+                                + "à sua despensa pessoal."
+                )
+
+                .setPositiveButton(
+                        "Remover",
+                        (dialog, which) -> removerMembro(membro)
+                )
+
+                .setNegativeButton("Cancelar", null)
+
+                .show();
+    }
+
+    private void removerMembro(Membro membro) {
+
+        if (agregadoAtual == null ||
+                !eGestor() ||
+                membro.eGestor() ||
+                aAlterar ||
+                aCarregarMembros) {
+
+            return;
+        }
+
+        iniciarAlteracao();
+
+        SingletonGestorSmartLiving
+                .getInstance(requireContext())
+                .removerMembroAPI(
+                        agregadoAtual.getId(),
+                        membro.getUserId(),
+                        this
+                );
+    }
+
+    private void confirmarSaida() {
+
+        if (agregadoAtual == null ||
+                eGestor() ||
+                aAlterar ||
+                aCarregarMembros) {
+
+            return;
+        }
+
+        new AlertDialog.Builder(requireContext())
+
+                .setTitle("Sair do agregado")
+
+                .setMessage(
+                        "Tens a certeza de que pretendes "
+                                + "sair do agregado familiar?"
+                                + "\n\nDeixarás de ter acesso à despensa "
+                                + "partilhada e voltarás a utilizar "
+                                + "a tua despensa pessoal."
+                )
+
+                .setPositiveButton(
+                        "Sair",
+                        (dialog, which) -> sairAgregado()
+                )
+
+                .setNegativeButton("Cancelar", null)
+
+                .show();
+    }
+
+    private void sairAgregado() {
+
+        if (agregadoAtual == null ||
+                eGestor() ||
+                aAlterar ||
+                aCarregarMembros) {
+
+            return;
+        }
+
+        iniciarAlteracao();
+
+        SingletonGestorSmartLiving
+                .getInstance(requireContext())
+                .sairAgregadoAPI(
+                        agregadoAtual.getId(),
+                        this
+                );
+    }
+
     @Override
     public void onResume() {
         super.onResume();
         carregarAgregado();
+    }
+
+    @Override
+    public void onRefreshListaMembros(
+            ArrayList<Membro> membros) {
+
+        aCarregarMembros = false;
+
+        if (!isAdded() ||
+                binding == null ||
+                agregadoAtual == null ||
+                aAlterar ||
+                aCarregar) {
+
+            return;
+        }
+
+        atualizarAcoesMembros();
+
+        if (membros.isEmpty()) {
+
+            binding.recyclerMembros.setAdapter(null);
+
+            binding.recyclerMembros.setVisibility(View.GONE);
+
+            binding.txtMembrosVazio.setVisibility(View.VISIBLE);
+
+            binding.txtMembrosVazio.setText(
+                    "Ainda não existem membros."
+            );
+
+            return;
+        }
+
+        MembroRecyclerAdapter adapter =
+                new MembroRecyclerAdapter(
+                        membros,
+                        eGestor(),
+                        membro -> confirmarRemocao(membro)
+                );
+
+        binding.recyclerMembros.setAdapter(adapter);
+
+        binding.recyclerMembros.setVisibility(View.VISIBLE);
+
+        binding.txtMembrosVazio.setVisibility(View.GONE);
+    }
+
+    @Override
+    public void onErroMembros(String mensagem) {
+
+        aCarregarMembros = false;
+
+        if (!isAdded() ||
+                binding == null ||
+                agregadoAtual == null ||
+                aAlterar ||
+                aCarregar) {
+
+            return;
+        }
+
+        atualizarAcoesMembros();
+
+        binding.recyclerMembros.setVisibility(View.GONE);
+
+        binding.txtMembrosVazio.setVisibility(View.VISIBLE);
+
+        binding.txtMembrosVazio.setText(mensagem);
     }
 }

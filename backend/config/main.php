@@ -90,10 +90,26 @@ return [
                     'class' => \yii\rest\UrlRule::class,
                     'controller' => [
                         'api/itens',
-                        'api/agregados',
                         'api/utilizadores',
                     ],
                     'pluralize' => false,
+                ],
+                [
+                    'class' => \yii\rest\UrlRule::class,
+                    'controller' => 'api/agregados',
+                    'pluralize' => false,
+
+                    'tokens' => [
+                        '{id}' => '<id:\d+>',
+                        '{userId}' => '<userId:\d+>',
+                    ],
+
+                    'extraPatterns' => [
+                        'GET {id}/membros' => 'membros',
+                        'POST {id}/membros' => 'adicionar-membro',
+                        'DELETE {id}/membros/{userId}' => 'remover-membro',
+                        'POST {id}/sair' => 'sair',
+                    ],
                 ],
                 [
                     'class' => \yii\rest\UrlRule::class,
