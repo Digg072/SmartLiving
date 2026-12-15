@@ -41,10 +41,21 @@
             android:textSize="15sp" />
 
         <EditText
-            android:id="@+id/edtUsername"
+            android:id="@+id/edtNome"
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:layout_marginTop="32dp"
+            android:background="@drawable/bg_sl_input"
+            android:hint="@string/nome_completo"
+            android:inputType="textPersonName"
+            android:paddingHorizontal="14dp"
+            android:singleLine="true" />
+
+        <EditText
+            android:id="@+id/edtUsername"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_sl_input"
             android:hint="@string/registo_username"
             android:inputType="text"

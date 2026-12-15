@@ -41,6 +41,7 @@ import com.example.smartlivingmobile.listeners.AlterarAgregadoListener;
 import com.example.smartlivingmobile.utils.AgregadoJsonParser;
 import com.example.smartlivingmobile.listeners.MembrosListener;
 import com.example.smartlivingmobile.utils.MembroJsonParser;
+import com.example.smartlivingmobile.listeners.RegistoListener;
 
 public class SingletonGestorSmartLiving {
 
@@ -1561,5 +1562,82 @@ public class SingletonGestorSmartLiving {
                 true,
                 listener
         );
+    }
+
+    public void registarAPI(
+            String nome,
+            String username,
+            String email,
+            String password,
+            final RegistoListener listener) {
+
+        if (getUrlAPI().isEmpty()) {
+
+            listener.onErroRegisto(
+                    "Configura primeiro o servidor."
+            );
+            return;
+        }
+
+        String url = getUrlAPI() + "/utilizadores";
+
+        JSONObject dados = new JSONObject();
+
+        try {
+
+            dados.put("nome", nome);
+            dados.put("username", username);
+            dados.put("email", email);
+            dados.put("password", password);
+
+        } catch (JSONException e) {
+
+            listener.onErroRegisto(
+                    "Erro ao preparar os dados."
+            );
+            return;
+        }
+
+        JsonObjectRequest pedido = new JsonObjectRequest(
+                Request.Method.POST,
+                url,
+                dados,
+
+                resposta -> {
+
+                    String mensagem = resposta.optString(
+                            "mensagem",
+                            "Conta criada. Confirma o teu email."
+                    );
+
+                    listener.onRegistoConcluido(mensagem);
+                },
+
+                erro -> {
+
+                    if (erro.networkResponse == null ||
+                            erro.networkResponse.statusCode >= 500) {
+
+                        listener.onErroRegisto(
+                                "Não foi possível confirmar o registo. "
+                                        + "Verifica o teu email antes de tentar novamente."
+                        );
+
+                        return;
+                    }
+
+                    listener.onErroRegisto(
+                            mensagemErroAlteracao(erro)
+                    );
+                }
+        );
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(30000, 0, 1.0f)
+        );
+
+        volleyQueue.add(pedido);
     }
 }
