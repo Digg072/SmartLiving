@@ -55,35 +55,70 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:text="@string/nome"
+                android:textColor="@color/sl_primary"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/edtNome"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:inputType="textPersonName"
+                android:textColor="@color/sl_text"
+                android:singleLine="true"
+                android:enabled="false" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="@string/perfil_username"
                 android:textColor="@color/sl_primary"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/txtUsername"
+            <EditText
+                android:id="@+id/edtUsername"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/detalhes_valor_pendente"
+                android:layout_height="54dp"
+                android:inputType="text"
                 android:textColor="@color/sl_text"
-                android:textSize="18sp" />
+                android:singleLine="true"
+                android:enabled="false" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="12dp"
                 android:text="@string/perfil_email"
                 android:textColor="@color/sl_primary"
                 android:textStyle="bold" />
 
+            <EditText
+                android:id="@+id/edtEmail"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:inputType="textEmailAddress"
+                android:textColor="@color/sl_text"
+                android:singleLine="true"
+                android:enabled="false" />
+
             <TextView
-                android:id="@+id/txtEmail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/detalhes_valor_pendente"
+                android:layout_marginTop="12dp"
+                android:text="Telefone"
+                android:textColor="@color/sl_primary"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/edtTelefone"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:inputType="phone"
+                android:hint="Não definido"
                 android:textColor="@color/sl_text"
-                android:textSize="18sp" />
+                android:singleLine="true"
+                android:enabled="false" />
 
         </LinearLayout>
 
@@ -110,6 +145,17 @@
             android:textColor="@android:color/white"
             android:textStyle="bold" />
 
+        <Button
+            android:id="@+id/btnCancelarEdicao"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="#757575"
+            android:text="Cancelar"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white"
+            android:visibility="gone" />
+
         <!-- Configuração do servidor -->
         <Button
             android:id="@+id/btnConfigServidor"
@@ -129,6 +175,16 @@
             android:layout_marginTop="30dp"
             android:backgroundTint="@android:color/holo_red_dark"
             android:text="@string/perfil_terminar_sessao"
+            android:textAllCaps="false"
+            android:textColor="@android:color/white" />
+
+        <Button
+            android:id="@+id/btnEliminarConta"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="14dp"
+            android:backgroundTint="@android:color/holo_red_dark"
+            android:text="Eliminar conta"
             android:textAllCaps="false"
             android:textColor="@android:color/white" />
 

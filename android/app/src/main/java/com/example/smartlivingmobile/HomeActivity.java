@@ -193,6 +193,27 @@ public class HomeActivity extends AppCompatActivity
 
         super.onResume();
 
+        if (!SingletonGestorSmartLiving
+                .getInstance(this)
+                .temSessao()) {
+
+            Intent intent = new Intent(
+                    this,
+                    LoginActivity.class
+            );
+
+            intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
+
+            startActivity(intent);
+
+            finish();
+
+            return;
+        }
+
         if (binding != null &&
                 binding.layoutInicio.getVisibility()
                         == View.VISIBLE) {

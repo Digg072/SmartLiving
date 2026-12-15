@@ -116,6 +116,7 @@
 
     <string name="despensa_ordenar_por">Ordenar por</string>
     <string name="nome_completo">Nome completo</string>
+    <string name="nome">Nome</string>
 
     <string-array name="despensa_ordenacoes">
         <item>Categoria — A–Z</item>

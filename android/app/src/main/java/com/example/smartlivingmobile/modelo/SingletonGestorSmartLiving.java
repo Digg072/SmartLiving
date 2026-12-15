@@ -42,6 +42,8 @@ import com.example.smartlivingmobile.utils.AgregadoJsonParser;
 import com.example.smartlivingmobile.listeners.MembrosListener;
 import com.example.smartlivingmobile.utils.MembroJsonParser;
 import com.example.smartlivingmobile.listeners.RegistoListener;
+import com.example.smartlivingmobile.listeners.PerfilListener;
+import com.example.smartlivingmobile.utils.UtilizadorJsonParser;
 
 public class SingletonGestorSmartLiving {
 
@@ -218,7 +220,7 @@ public class SingletonGestorSmartLiving {
                 0,
                 1.0f
         ));
-
+        pedido.setShouldCache(false);
         volleyQueue.add(pedido);
     }
 
@@ -1640,4 +1642,242 @@ public class SingletonGestorSmartLiving {
 
         volleyQueue.add(pedido);
     }
+
+    public boolean temSessao() {
+
+        return utilizadorId > 0
+                && usernameAutenticado != null
+                && passwordAutenticada != null;
+    }
+
+    public void terminarSessao() {
+
+        // Cancelar os pedidos pendentes da sessão.
+        volleyQueue.cancelAll(pedido -> true);
+        usernameAutenticado = null;
+        passwordAutenticada = null;
+        utilizadorId = -1;
+        limparDespensaEmMemoria();
+    }
+
+    private void tratarErroPerfil(
+            VolleyError erro,
+            boolean alteracao,
+            PerfilListener listener) {
+
+        int codigo = erro.networkResponse != null
+                ? erro.networkResponse.statusCode
+                : -1;
+
+        if (codigo == 401) {
+
+            terminarSessao();
+
+            listener.onErroPerfil(
+                    "A sessão deixou de ser válida. "
+                            + "Inicia sessão novamente."
+            );
+
+            return;
+        }
+
+        if (codigo == -1 || codigo >= 500) {
+
+            if (alteracao) {
+
+                terminarSessao();
+
+                listener.onErroPerfil(
+                        "Não foi possível confirmar a operação. "
+                                + "Inicia sessão novamente para "
+                                + "verificar o estado da conta."
+                );
+
+            } else {
+
+                listener.onErroPerfil(
+                        "Não foi possível comunicar com o servidor."
+                );
+            }
+
+            return;
+        }
+
+        listener.onErroPerfil(
+                mensagemErroAlteracao(erro)
+        );
+    }
+
+    private void enviarPedidoPerfil(
+            int metodo,
+            JSONObject dados,
+            final PerfilListener listener) {
+
+        if (!temSessao() || getUrlAPI().isEmpty()) {
+
+            listener.onErroPerfil(
+                    "Sessão ou servidor inválido."
+            );
+
+            return;
+        }
+
+        boolean editar = metodo == Request.Method.PUT;
+
+        String url = getUrlAPI()
+                + "/utilizadores/"
+                + utilizadorId;
+
+        JsonObjectRequest pedido = new JsonObjectRequest(
+                metodo,
+                url,
+                dados,
+
+                resposta -> {
+
+                    try {
+
+                        Utilizador utilizador =
+                                UtilizadorJsonParser
+                                        .parserJsonUtilizador(resposta);
+
+                        // Atualizar as credenciais se o
+                        // username tiver sido alterado.
+                        usernameAutenticado =
+                                utilizador.getUsername();
+
+                        listener.onPerfilCarregado(utilizador);
+
+                    } catch (JSONException e) {
+
+                        if (editar) {
+
+                            terminarSessao();
+
+                            listener.onErroPerfil(
+                                    "Não foi possível confirmar os "
+                                            + "novos dados. Inicia sessão novamente."
+                            );
+
+                        } else {
+
+                            listener.onErroPerfil(
+                                    "Erro ao interpretar o perfil."
+                            );
+                        }
+                    }
+                },
+
+                erro -> tratarErroPerfil(
+                        erro,
+                        editar,
+                        listener
+                )
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(15000, 0, 1.0f)
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+    public void getPerfilAPI(PerfilListener listener) {
+
+        enviarPedidoPerfil(
+                Request.Method.GET,
+                null,
+                listener
+        );
+    }
+
+    public void editarPerfilAPI(
+            String nome,
+            String username,
+            String email,
+            String telefone,
+            PerfilListener listener) {
+
+        JSONObject dados = new JSONObject();
+
+        try {
+
+            dados.put("nome", nome);
+            dados.put("username", username);
+            dados.put("email", email);
+            dados.put("telefone", telefone);
+
+        } catch (JSONException e) {
+
+            listener.onErroPerfil(
+                    "Erro ao preparar os dados."
+            );
+            return;
+        }
+
+        enviarPedidoPerfil(
+                Request.Method.PUT,
+                dados,
+                listener
+        );
+    }
+
+    public void eliminarContaAPI(
+            final PerfilListener listener) {
+
+        if (!temSessao() || getUrlAPI().isEmpty()) {
+
+            listener.onErroPerfil(
+                    "Sessão ou servidor inválido."
+            );
+
+            return;
+        }
+
+        String url = getUrlAPI()
+                + "/utilizadores/"
+                + utilizadorId;
+
+        StringRequest pedido = new StringRequest(
+                Request.Method.DELETE,
+                url,
+
+                resposta -> {
+
+                    terminarSessao();
+
+                    listener.onContaEliminada();
+                },
+
+                erro -> tratarErroPerfil(
+                        erro,
+                        true,
+                        listener
+                )
+
+        ) {
+            @Override
+            public Map<String, String> getHeaders() {
+                return headersAutenticacao();
+            }
+        };
+
+        pedido.setShouldCache(false);
+
+        pedido.setRetryPolicy(
+                new DefaultRetryPolicy(15000, 0, 1.0f)
+        );
+
+        volleyQueue.add(pedido);
+    }
+
+
 }

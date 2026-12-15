@@ -10,6 +10,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import android.content.Intent;
+import com.example.smartlivingmobile.modelo.SingletonGestorSmartLiving;
 
 import com.example.smartlivingmobile.databinding.ActivityConfigServidorBinding;
 
@@ -74,16 +76,53 @@ public class ConfigServidorActivity extends AppCompatActivity {
                 return;
             }
 
+            SingletonGestorSmartLiving gestor =
+                    SingletonGestorSmartLiving.getInstance(this);
+
+            boolean mudouServidor =
+                    !endereco.equals(enderecoGuardado);
+
+            boolean terminarSessao =
+                    mudouServidor && gestor.temSessao();
+
+            if (terminarSessao) {
+
+                gestor.terminarSessao();
+            }
+
             // Guardar nas SharedPreferences
             preferences.edit()
                     .putString(API_URL_KEY, endereco)
                     .apply();
 
-            Toast.makeText(
-                    this,
-                    "Endereço guardado com sucesso!",
-                    Toast.LENGTH_SHORT
-            ).show();
+            if (terminarSessao) {
+
+                Toast.makeText(
+                        this,
+                        "Servidor alterado. Inicia sessão novamente.",
+                        Toast.LENGTH_LONG
+                ).show();
+
+                Intent intent = new Intent(
+                        this,
+                        LoginActivity.class
+                );
+
+                intent.setFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TASK
+                );
+
+                startActivity(intent);
+
+            } else {
+
+                Toast.makeText(
+                        this,
+                        "Endereço guardado com sucesso!",
+                        Toast.LENGTH_SHORT
+                ).show();
+            }
 
             finish();
         });
