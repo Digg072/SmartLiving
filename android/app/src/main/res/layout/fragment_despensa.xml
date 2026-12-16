@@ -49,6 +49,20 @@
             android:paddingHorizontal="24dp"
             android:paddingBottom="24dp">
 
+            <TextView
+                android:id="@+id/txtModoOffline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:padding="12dp"
+                android:background="@drawable/bg_sl_input"
+                android:text="@string/modo_offline_apenas_consulta"
+                android:textColor="@color/sl_primary_dark"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- Botões lado a lado -->
             <LinearLayout
                 android:layout_width="match_parent"

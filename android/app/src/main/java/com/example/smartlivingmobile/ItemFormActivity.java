@@ -958,6 +958,17 @@ public class ItemFormActivity extends AppCompatActivity implements CriarItemList
             return;
         }
 
+        if (!gestor.podeAlterarDados()) {
+
+            Toast.makeText(
+                    this,
+                    "Não é possível guardar itens em modo offline.",
+                    Toast.LENGTH_LONG
+            ).show();
+
+            return;
+        }
+
         aGuardar = true;
 
         atualizarCampos();

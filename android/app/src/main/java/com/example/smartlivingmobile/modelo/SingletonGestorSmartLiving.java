@@ -44,6 +44,13 @@ import com.example.smartlivingmobile.utils.MembroJsonParser;
 import com.example.smartlivingmobile.listeners.RegistoListener;
 import com.example.smartlivingmobile.listeners.PerfilListener;
 import com.example.smartlivingmobile.utils.UtilizadorJsonParser;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import com.android.volley.TimeoutError;
+import com.android.volley.NetworkError;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteException;
 
 public class SingletonGestorSmartLiving {
 
@@ -68,6 +75,10 @@ public class SingletonGestorSmartLiving {
 
     private String nomeDespensaEmMemoria = "";
     private boolean despensaCarregada = false;
+
+    private boolean modoOffline = false;
+
+    private long ultimaAtualizacaoLocal = 0;
 
     // Construtor privado
     private SingletonGestorSmartLiving(Context context) {
@@ -165,6 +176,7 @@ public class SingletonGestorSmartLiving {
 
                         // Limpar os dados da sessão anterior
                         limparDespensaEmMemoria();
+                        modoOffline = false;
 
                         loginListener.onValidateLogin(utilizador);
 
@@ -266,6 +278,13 @@ public class SingletonGestorSmartLiving {
             return;
         }
 
+        if (!temLigacaoRede()) {
+
+            ativarModoOffline(listener);
+
+            return;
+        }
+
         // Primeiro pedido: obter a despensa ativa
         JsonObjectRequest pedidoDespensa =
                 new JsonObjectRequest(
@@ -279,6 +298,12 @@ public class SingletonGestorSmartLiving {
                                         resposta.getInt("id");
 
                                 // Segundo pedido: obter os itens
+                                if (despensaIdEmMemoria > 0 &&
+                                        despensaIdEmMemoria != despensaId) {
+
+                                    limparDespensaEmMemoria();
+                                }
+
                                 carregarItensAPI(
                                         despensaId,
                                         listener
@@ -291,16 +316,7 @@ public class SingletonGestorSmartLiving {
                             }
                         },
 
-                        erro -> {
-                            int codigo = erro.networkResponse != null
-                                    ? erro.networkResponse.statusCode
-                                    : -1;
-
-                            listener.onErroItens(
-                                    "Erro ao consultar despensa. HTTP "
-                                            + codigo
-                            );
-                        }
+                        erro -> tratarErroDespensa(erro, listener)
                 ) {
                     @Override
                     public Map<String, String> getHeaders() {
@@ -376,6 +392,8 @@ public class SingletonGestorSmartLiving {
                                         despensa.getInt("id");
 
                                 despensaCarregada = true;
+
+                                modoOffline = false;
 
                                 // Guardar uma cópia local da despensa.
                                 guardarDespensaLocal();
@@ -599,6 +617,15 @@ public class SingletonGestorSmartLiving {
             final JSONObject dados,
             final CriarItemListener listener) {
 
+        if (!podeAlterarDados()) {
+
+            listener.onErroCriarItem(
+                    "Não é possível criar itens em modo offline."
+            );
+
+            return;
+        }
+
         if (usernameAutenticado == null ||
                 passwordAutenticada == null) {
 
@@ -812,6 +839,15 @@ public class SingletonGestorSmartLiving {
             final JSONObject dados,
             final AlterarItemListener listener) {
 
+        if (!podeAlterarDados()) {
+
+            listener.onErroAlterarItem(
+                    "Não é possível alterar itens em modo offline."
+            );
+
+            return;
+        }
+
         if (usernameAutenticado == null ||
                 passwordAutenticada == null) {
 
@@ -922,6 +958,15 @@ public class SingletonGestorSmartLiving {
     public void eliminarItemAPI(
             int itemId,
             final AlterarItemListener listener) {
+
+        if (!podeAlterarDados()) {
+
+            listener.onErroAlterarItem(
+                    "Não é possível alterar itens em modo offline."
+            );
+
+            return;
+        }
 
         if (usernameAutenticado == null ||
                 passwordAutenticada == null) {
@@ -1209,6 +1254,15 @@ public class SingletonGestorSmartLiving {
             String nome,
             final AlterarAgregadoListener listener) {
 
+        if (!podeAlterarDados()) {
+
+            listener.onErroAlterarAgregado(
+                    "Não é possível alterar o agregado em modo offline."
+            );
+
+            return;
+        }
+
         if (usernameAutenticado == null ||
                 passwordAutenticada == null ||
                 getUrlAPI().isEmpty()) {
@@ -1305,6 +1359,15 @@ public class SingletonGestorSmartLiving {
     public void eliminarAgregadoAPI(
             int agregadoId,
             final AlterarAgregadoListener listener) {
+
+        if (!podeAlterarDados()) {
+
+            listener.onErroAlterarAgregado(
+                    "Não é possível alterar o agregado em modo offline."
+            );
+
+            return;
+        }
 
         if (usernameAutenticado == null ||
                 passwordAutenticada == null ||
@@ -1434,6 +1497,15 @@ public class SingletonGestorSmartLiving {
             String username,
             final AlterarAgregadoListener listener) {
 
+        if (!podeAlterarDados()) {
+
+            listener.onErroAlterarAgregado(
+                    "Não é possível alterar o agregado em modo offline."
+            );
+
+            return;
+        }
+
         if (usernameAutenticado == null ||
                 passwordAutenticada == null ||
                 getUrlAPI().isEmpty() ||
@@ -1498,6 +1570,15 @@ public class SingletonGestorSmartLiving {
             int userId,
             boolean sair,
             final AlterarAgregadoListener listener) {
+
+        if (!podeAlterarDados()) {
+
+            listener.onErroAlterarAgregado(
+                    "Não é possível alterar o agregado em modo offline."
+            );
+
+            return;
+        }
 
         if (usernameAutenticado == null ||
                 passwordAutenticada == null ||
@@ -1696,6 +1777,7 @@ public class SingletonGestorSmartLiving {
         passwordAutenticada = null;
         utilizadorId = -1;
         limparDespensaEmMemoria();
+        modoOffline = false;
     }
 
     private void tratarErroPerfil(
@@ -1844,6 +1926,15 @@ public class SingletonGestorSmartLiving {
             String telefone,
             PerfilListener listener) {
 
+        if (!podeAlterarDados()) {
+
+            listener.onErroPerfil(
+                    "Não é possível alterar a conta em modo offline."
+            );
+
+            return;
+        }
+
         JSONObject dados = new JSONObject();
 
         try {
@@ -1870,6 +1961,15 @@ public class SingletonGestorSmartLiving {
 
     public void eliminarContaAPI(
             final PerfilListener listener) {
+
+        if (!podeAlterarDados()) {
+
+            listener.onErroPerfil(
+                    "Não é possível alterar a conta em modo offline."
+            );
+
+            return;
+        }
 
         if (!temSessao() || getUrlAPI().isEmpty()) {
 
@@ -1945,5 +2045,172 @@ public class SingletonGestorSmartLiving {
                     e
             );
         }
+    }
+
+    public boolean temLigacaoRede() {
+
+        ConnectivityManager connectivityManager =
+                (ConnectivityManager) appContext.getSystemService(
+                        Context.CONNECTIVITY_SERVICE
+                );
+
+        if (connectivityManager == null) {
+            return false;
+        }
+
+        Network rede = connectivityManager.getActiveNetwork();
+
+        if (rede == null) {
+            return false;
+        }
+
+        NetworkCapabilities capacidades =
+                connectivityManager.getNetworkCapabilities(rede);
+
+        return capacidades != null &&
+                capacidades.hasCapability(
+                        NetworkCapabilities.NET_CAPABILITY_INTERNET
+                );
+    }
+
+    public boolean estaOffline() {
+
+        if (!temLigacaoRede()) {
+            modoOffline = true;
+        }
+
+        return modoOffline;
+    }
+
+    public boolean podeAlterarDados() {
+
+        return temSessao() && !estaOffline();
+    }
+
+    private boolean carregarDespensaLocal() {
+
+        if (!temSessao()) {
+            return false;
+        }
+
+        try (Cursor cursor = smartLivingBD.getDespensaBD(
+                utilizadorId,
+                getUrlAPI()
+        )) {
+
+            if (!cursor.moveToFirst()) {
+                return false;
+            }
+
+            int despensaId = cursor.getInt(
+                    cursor.getColumnIndexOrThrow("despensa_id")
+            );
+
+            String nome = cursor.getString(
+                    cursor.getColumnIndexOrThrow("nome")
+            );
+
+            ArrayList<Item> itens =
+                    smartLivingBD.getAllItensBD(despensaId);
+
+            Map<Integer, String> categorias =
+                    smartLivingBD.getCategoriasBD();
+
+            itensEmMemoria.clear();
+
+            itensEmMemoria.addAll(itens);
+
+            categoriasEmMemoria.clear();
+
+            categoriasEmMemoria.putAll(categorias);
+
+            despensaIdEmMemoria = despensaId;
+
+            nomeDespensaEmMemoria = nome;
+
+            despensaCarregada = true;
+
+            return true;
+
+        } catch (android.database.sqlite.SQLiteException e) {
+
+            android.util.Log.e(
+                    "SmartLivingSQLite",
+                    "Erro ao consultar a despensa local.",
+                    e
+            );
+
+            return false;
+        }
+    }
+
+    private void ativarModoOffline(
+            ItensListener listener) {
+
+        modoOffline = true;
+
+        if (carregarDespensaLocal()) {
+
+            listener.onRefreshListaItens(
+                    getItensEmMemoria(),
+                    nomeDespensaEmMemoria
+            );
+
+        } else {
+
+            limparDespensaEmMemoria();
+
+            listener.onErroItens(
+                    "Sem ligação ao servidor e sem "
+                            + "dados locais disponíveis."
+            );
+        }
+    }
+
+    private void tratarErroDespensa(
+            VolleyError erro,
+            ItensListener listener) {
+
+        if (erro.networkResponse == null &&
+                (erro instanceof com.android.volley.TimeoutError ||
+                        erro instanceof com.android.volley.NoConnectionError ||
+                        erro instanceof com.android.volley.NetworkError)) {
+
+            ativarModoOffline(listener);
+
+            return;
+        }
+
+        int codigo = erro.networkResponse != null
+                ? erro.networkResponse.statusCode
+                : -1;
+
+        if (codigo == 401) {
+
+            terminarSessao();
+
+            listener.onErroItens(
+                    "Sessão inválida. Inicia sessão novamente."
+            );
+
+            return;
+        }
+
+        if (codigo == 403 || codigo == 404) {
+
+            limparDespensaEmMemoria();
+
+            listener.onErroItens(
+                    "Não foi possível aceder à despensa. HTTP "
+                            + codigo
+            );
+
+            return;
+        }
+
+        listener.onErroItens(
+                "Erro ao consultar a despensa. HTTP "
+                        + codigo
+        );
     }
 }

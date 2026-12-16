@@ -78,6 +78,17 @@ public class ItemDetalhesActivity extends AppCompatActivity
 
         binding.btnEditarItem.setOnClickListener(v -> {
 
+            if (!SingletonGestorSmartLiving
+                    .getInstance(this)
+                    .podeAlterarDados()) {
+
+                binding.btnEditarItem.setEnabled(false);
+
+                binding.btnEliminarItem.setEnabled(false);
+
+                return;
+            }
+
             Intent intent = new Intent(
                     this,
                     ItemFormActivity.class
@@ -179,9 +190,26 @@ public class ItemDetalhesActivity extends AppCompatActivity
         // Esconder a mensagem temporária
         binding.txtEstadoDetalhes.setVisibility(View.GONE);
 
-        binding.btnEditarItem.setEnabled(!aEliminar);
+        SingletonGestorSmartLiving gestor =
+                SingletonGestorSmartLiving.getInstance(this);
 
-        binding.btnEliminarItem.setEnabled(!aEliminar);
+        boolean podeAlterar =
+                !aEliminar && gestor.podeAlterarDados();
+
+        binding.btnEditarItem.setEnabled(podeAlterar);
+
+        binding.btnEliminarItem.setEnabled(podeAlterar);
+
+        if (gestor.estaOffline()) {
+
+            binding.txtEstadoDetalhes.setText(
+                    "Modo offline — Apenas consulta"
+            );
+
+            binding.txtEstadoDetalhes.setVisibility(
+                    View.VISIBLE
+            );
+        }
     }
 
     @Override
@@ -222,6 +250,17 @@ public class ItemDetalhesActivity extends AppCompatActivity
     }
 
     private void confirmarEliminacao() {
+
+        if (!SingletonGestorSmartLiving
+                .getInstance(this)
+                .podeAlterarDados()) {
+
+            binding.btnEditarItem.setEnabled(false);
+
+            binding.btnEliminarItem.setEnabled(false);
+
+            return;
+        }
 
         if (aEliminar) {
             return;
@@ -308,9 +347,14 @@ public class ItemDetalhesActivity extends AppCompatActivity
 
         aEliminar = false;
 
-        binding.btnEditarItem.setEnabled(true);
+        boolean podeAlterar =
+                SingletonGestorSmartLiving
+                        .getInstance(this)
+                        .podeAlterarDados();
 
-        binding.btnEliminarItem.setEnabled(true);
+        binding.btnEditarItem.setEnabled(podeAlterar);
+
+        binding.btnEliminarItem.setEnabled(podeAlterar);
 
         binding.txtVoltar.setEnabled(true);
 

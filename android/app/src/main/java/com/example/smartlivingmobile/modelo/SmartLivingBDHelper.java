@@ -4,9 +4,10 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
-
 import java.util.ArrayList;
 import java.util.Map;
+import android.database.Cursor;
+import java.util.HashMap;
 
 public class SmartLivingBDHelper extends SQLiteOpenHelper {
 
@@ -156,6 +157,108 @@ public class SmartLivingBDHelper extends SQLiteOpenHelper {
 
             db.endTransaction();
         }
+    }
+
+    public Cursor getDespensaBD(
+            int utilizadorId,
+            String servidor) {
+
+        return db.query(
+                TABLE_DESPENSA,
+                null,
+                "utilizador_id = ? AND servidor = ?",
+                new String[]{
+                        String.valueOf(utilizadorId),
+                        servidor
+                },
+                null,
+                null,
+                null
+        );
+    }
+
+    public ArrayList<Item> getAllItensBD(int despensaId) {
+
+        ArrayList<Item> itens = new ArrayList<>();
+
+        try (Cursor cursor = db.query(
+                TABLE_ITENS,
+                null,
+                "despensa_id = ?",
+                new String[]{String.valueOf(despensaId)},
+                null,
+                null,
+                "nome ASC"
+        )) {
+
+            while (cursor.moveToNext()) {
+
+                Item item = new Item();
+
+                item.setId(cursor.getInt(
+                        cursor.getColumnIndexOrThrow("id")
+                ));
+
+                item.setNome(cursor.getString(
+                        cursor.getColumnIndexOrThrow("nome")
+                ));
+
+                item.setQuantidade(cursor.getDouble(
+                        cursor.getColumnIndexOrThrow("quantidade")
+                ));
+
+                item.setUnidade(cursor.getString(
+                        cursor.getColumnIndexOrThrow("unidade")
+                ));
+
+                item.setCategoriaId(cursor.getInt(
+                        cursor.getColumnIndexOrThrow("categoria_id")
+                ));
+
+                item.setValidade(cursor.getString(
+                        cursor.getColumnIndexOrThrow("validade")
+                ));
+
+                item.setDespensaId(cursor.getInt(
+                        cursor.getColumnIndexOrThrow("despensa_id")
+                ));
+
+                itens.add(item);
+            }
+        }
+
+        return itens;
+    }
+
+    public Map<Integer, String> getCategoriasBD() {
+
+        Map<Integer, String> categorias = new HashMap<>();
+
+        try (Cursor cursor = db.query(
+                TABLE_CATEGORIAS,
+                null,
+                null,
+                null,
+                null,
+                null,
+                "nome ASC"
+        )) {
+
+            while (cursor.moveToNext()) {
+
+                int id = cursor.getInt(
+                        cursor.getColumnIndexOrThrow("id")
+                );
+
+                String nome = cursor.getString(
+                        cursor.getColumnIndexOrThrow("nome")
+                );
+
+                categorias.put(id, nome);
+            }
+        }
+
+        return categorias;
     }
 
 

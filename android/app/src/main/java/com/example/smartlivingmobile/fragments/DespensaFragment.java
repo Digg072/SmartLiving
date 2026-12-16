@@ -76,6 +76,21 @@ public class DespensaFragment extends Fragment
         // Botão Adicionar
         binding.btnAdicionarItem.setOnClickListener(v -> {
 
+            if (!SingletonGestorSmartLiving
+                    .getInstance(requireContext())
+                    .podeAlterarDados()) {
+
+                atualizarEstadoOffline();
+
+                Toast.makeText(
+                        requireContext(),
+                        "Esta operação necessita de ligação ao servidor.",
+                        Toast.LENGTH_SHORT
+                ).show();
+
+                return;
+            }
+
             Intent intent = new Intent(
                     requireContext(),
                     ItemFormActivity.class
@@ -153,15 +168,9 @@ public class DespensaFragment extends Fragment
         aplicarFiltrosOrdenacao();
 
         // Atualizar apenas quando o utilizador clicar
-        binding.btnAtualizarItens.setOnClickListener(v -> {
-
-            binding.btnAtualizarItens.setEnabled(false);
-            binding.btnAtualizarItens.setText(
-                    R.string.despensa_atualizando
-            );
-
-            gestor.getItensDespensaAPI(this);
-        });
+        binding.btnAtualizarItens.setOnClickListener(
+                v -> atualizarDespensa()
+        );
     }
 
     // Preencher Spinner com categorias reais
@@ -275,6 +284,8 @@ public class DespensaFragment extends Fragment
                         requireContext()
                 );
 
+        atualizarEstadoOffline();
+
         if (!gestor.temDespensaCarregada()) {
 
             binding.recyclerItens.setVisibility(View.GONE);
@@ -286,10 +297,6 @@ public class DespensaFragment extends Fragment
 
             return;
         }
-
-        binding.btnAdicionarItem.setEnabled(
-                gestor.temDespensaCarregada()
-        );
 
         ArrayList<Item> todos =
                 gestor.getItensEmMemoria();
@@ -484,6 +491,52 @@ public class DespensaFragment extends Fragment
         binding.recyclerItens.setAdapter(adapter);
     }
 
+    private void atualizarEstadoOffline() {
+
+        if (binding == null || !isAdded()) {
+            return;
+        }
+
+        SingletonGestorSmartLiving gestor =
+                SingletonGestorSmartLiving.getInstance(
+                        requireContext()
+                );
+
+        binding.txtModoOffline.setVisibility(
+                gestor.estaOffline()
+                        ? View.VISIBLE
+                        : View.GONE
+        );
+
+        binding.btnAdicionarItem.setEnabled(
+                gestor.temDespensaCarregada()
+                        && gestor.podeAlterarDados()
+                        && binding.btnAtualizarItens.isEnabled()
+        );
+    }
+
+    private void atualizarDespensa() {
+
+        if (binding == null ||
+                !isAdded() ||
+                !binding.btnAtualizarItens.isEnabled()) {
+
+            return;
+        }
+
+        binding.btnAtualizarItens.setEnabled(false);
+
+        binding.btnAdicionarItem.setEnabled(false);
+
+        binding.btnAtualizarItens.setText(
+                R.string.despensa_atualizando
+        );
+
+        SingletonGestorSmartLiving
+                .getInstance(requireContext())
+                .getItensDespensaAPI(this);
+    }
+
     @Override
     public void onRefreshListaItens(
             ArrayList<Item> itens,
@@ -494,20 +547,28 @@ public class DespensaFragment extends Fragment
         }
 
         binding.btnAtualizarItens.setEnabled(true);
+
         binding.btnAtualizarItens.setText(
                 R.string.despensa_atualizar
         );
 
-        // Atualizar categorias e manter os filtros
         preencherCategorias();
 
         aplicarFiltrosOrdenacao();
 
-        Toast.makeText(
-                requireContext(),
-                "Despensa atualizada!",
-                Toast.LENGTH_SHORT
-        ).show();
+        SingletonGestorSmartLiving gestor =
+                SingletonGestorSmartLiving.getInstance(
+                        requireContext()
+                );
+
+        if (!gestor.estaOffline()) {
+
+            Toast.makeText(
+                    requireContext(),
+                    "Despensa atualizada!",
+                    Toast.LENGTH_SHORT
+            ).show();
+        }
     }
 
     @Override
@@ -517,22 +578,45 @@ public class DespensaFragment extends Fragment
             return;
         }
 
-        binding.btnAtualizarItens.setEnabled(true);
-        binding.btnAtualizarItens.setText(
-                R.string.despensa_atualizar
-        );
-
         SingletonGestorSmartLiving gestor =
                 SingletonGestorSmartLiving.getInstance(
                         requireContext()
                 );
+
+        if (!gestor.temSessao()) {
+
+            Intent intent = new Intent(
+                    requireContext(),
+                    com.example.smartlivingmobile.LoginActivity.class
+            );
+
+            intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
+
+            startActivity(intent);
+
+            requireActivity().finish();
+
+            return;
+        }
+
+        binding.btnAtualizarItens.setEnabled(true);
+
+        binding.btnAtualizarItens.setText(
+                R.string.despensa_atualizar
+        );
+
+        preencherCategorias();
+
+        aplicarFiltrosOrdenacao();
 
         if (!gestor.temDespensaCarregada()) {
 
             binding.txtDespensaVazia.setText(mensagem);
         }
 
-        // Manter os dados antigos se a atualização falhar
         Toast.makeText(
                 requireContext(),
                 mensagem,
@@ -548,13 +632,24 @@ public class DespensaFragment extends Fragment
 
     @Override
     public void onResume() {
+
         super.onResume();
 
-        if (binding != null) {
+        if (binding != null && isAdded()) {
 
             preencherCategorias();
 
             aplicarFiltrosOrdenacao();
+
+            SingletonGestorSmartLiving gestor =
+                    SingletonGestorSmartLiving.getInstance(
+                            requireContext()
+                    );
+
+            if (gestor.estaOffline()) {
+
+                atualizarDespensa();
+            }
         }
     }
 }
