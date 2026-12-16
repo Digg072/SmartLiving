@@ -60,6 +60,8 @@ public class SingletonGestorSmartLiving {
     private String usernameAutenticado;
     private String passwordAutenticada;
     private int utilizadorId = -1;
+    private final SmartLivingBDHelper smartLivingBD;
+    private int despensaIdEmMemoria = -1;
 
     // Dados da despensa guardados durante a sessão
     private final ArrayList<Item> itensEmMemoria = new ArrayList<>();
@@ -73,6 +75,8 @@ public class SingletonGestorSmartLiving {
         appContext = context.getApplicationContext();
 
         volleyQueue = Volley.newRequestQueue(appContext);
+
+        smartLivingBD = new SmartLivingBDHelper(appContext);
     }
 
     // Obter a única instância
@@ -160,10 +164,7 @@ public class SingletonGestorSmartLiving {
                         passwordAutenticada = password;
 
                         // Limpar os dados da sessão anterior
-                        itensEmMemoria.clear();
-                        nomeDespensaEmMemoria = "";
-                        despensaCarregada = false;
-                        categoriasEmMemoria.clear();
+                        limparDespensaEmMemoria();
 
                         loginListener.onValidateLogin(utilizador);
 
@@ -371,7 +372,13 @@ public class SingletonGestorSmartLiving {
                                 nomeDespensaEmMemoria =
                                         despensa.getString("nome");
 
+                                despensaIdEmMemoria =
+                                        despensa.getInt("id");
+
                                 despensaCarregada = true;
+
+                                // Guardar uma cópia local da despensa.
+                                guardarDespensaLocal();
 
                                 listener.onRefreshListaItens(
                                         getItensEmMemoria(),
@@ -524,17 +531,31 @@ public class SingletonGestorSmartLiving {
 
     private void atualizarItemEmMemoria(Item itemAtualizado) {
 
+        if (!despensaCarregada ||
+                itemAtualizado.getDespensaId()
+                        != despensaIdEmMemoria) {
+
+            limparDespensaEmMemoria();
+
+            return;
+        }
+
         for (int i = 0; i < itensEmMemoria.size(); i++) {
 
             if (itensEmMemoria.get(i).getId()
                     == itemAtualizado.getId()) {
 
                 itensEmMemoria.set(i, itemAtualizado);
+
+                guardarDespensaLocal();
+
                 return;
             }
         }
 
         itensEmMemoria.add(itemAtualizado);
+
+        guardarDespensaLocal();
     }
 
     private String obterMensagemErro(JSONObject resposta) {
@@ -891,6 +912,8 @@ public class SingletonGestorSmartLiving {
 
                 itensEmMemoria.remove(i);
 
+                guardarDespensaLocal();
+
                 return;
             }
         }
@@ -1133,7 +1156,22 @@ public class SingletonGestorSmartLiving {
 
         nomeDespensaEmMemoria = "";
 
+        despensaIdEmMemoria = -1;
+
         despensaCarregada = false;
+
+        try {
+
+            smartLivingBD.limparBD();
+
+        } catch (android.database.sqlite.SQLiteException e) {
+
+            android.util.Log.e(
+                    "SmartLivingSQLite",
+                    "Erro ao limpar os dados locais.",
+                    e
+            );
+        }
     }
 
     private void atualizarDespensaAposAgregado(
@@ -1879,5 +1917,33 @@ public class SingletonGestorSmartLiving {
         volleyQueue.add(pedido);
     }
 
+    private void guardarDespensaLocal() {
 
+        if (!temSessao() ||
+                !despensaCarregada ||
+                despensaIdEmMemoria <= 0) {
+
+            return;
+        }
+
+        try {
+
+            smartLivingBD.guardarDespensaBD(
+                    utilizadorId,
+                    getUrlAPI(),
+                    despensaIdEmMemoria,
+                    nomeDespensaEmMemoria,
+                    itensEmMemoria,
+                    categoriasEmMemoria
+            );
+
+        } catch (android.database.sqlite.SQLiteException e) {
+
+            android.util.Log.e(
+                    "SmartLivingSQLite",
+                    "Erro ao guardar a despensa local.",
+                    e
+            );
+        }
+    }
 }
